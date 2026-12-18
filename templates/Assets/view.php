@@ -8,9 +8,10 @@
 $this->assign('title', $asset->inventory_number);
 ?>
 <div class="page-head">
-    <div>
-        <h1><?= h($asset->inventory_number) ?> <?= $this->Ui->status($asset->status) ?></h1>
-        <div class="sub"><?= h(trim(($asset->category?->name ?? '') . ' · ' . $asset->name, ' ·')) ?></div>
+    <div class="asset-head">
+        <h1 class="asset-label"><span class="code"><?= h($asset->inventory_number) ?></span><span class="bars" aria-hidden="true"></span></h1>
+        <div class="title"><?= h($asset->name ?: ($asset->category?->name ?? '')) ?></div>
+        <div><?= $this->Ui->status($asset->status) ?><?php if ($asset->category && $asset->name !== $asset->category->name): ?> <span class="muted">&nbsp;&nbsp;<?= h($asset->category->name) ?></span><?php endif; ?></div>
     </div>
     <div class="actions">
         <?php if ($canEdit): ?>
@@ -31,7 +32,7 @@ $this->assign('title', $asset->inventory_number);
             <dt>Kategorija</dt><dd><?= h($asset->category?->name) ?: '—' ?></dd>
             <dt>Proizvođač</dt><dd><?= h($asset->manufacturer) ?: '—' ?></dd>
             <dt>Model</dt><dd><?= h($asset->model) ?: '—' ?></dd>
-            <dt>Serijski broj</dt><dd><?= h($asset->serial_number) ?: '—' ?></dd>
+            <dt>Serijski broj</dt><dd class="mono"><?= h($asset->serial_number) ?: '—' ?></dd>
             <dt>Status</dt><dd><?= $this->Ui->status($asset->status) ?></dd>
         </dl>
     </div>
@@ -40,7 +41,7 @@ $this->assign('title', $asset->inventory_number);
             <dt>Zadužen</dt>
             <dd><?= $asset->employee
                 ? $this->Html->link($asset->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $asset->employee->id])
-                    . ($asset->employee->sector ? ' <span class="muted">· ' . h($asset->employee->sector->name) . '</span>' : '')
+                    . ($asset->employee->sector ? '<br><span class="muted">' . h($asset->employee->sector->name) . '</span>' : '')
                 : '—' ?></dd>
             <dt>Lokacija</dt><dd><?= h($asset->location?->name) ?: '—' ?></dd>
             <dt>Datum nabavke</dt><dd><?= $this->Ui->date($asset->purchase_date) ?: '—' ?></dd>

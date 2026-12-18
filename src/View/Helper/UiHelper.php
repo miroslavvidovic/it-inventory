@@ -11,10 +11,11 @@ use Cake\View\Helper;
  * Sitni pomoćnici za prikaz.
  *
  * @property \Cake\View\Helper\FormHelper $Form
+ * @property \Cake\View\Helper\HtmlHelper $Html
  */
 class UiHelper extends Helper
 {
-    protected array $helpers = ['Form'];
+    protected array $helpers = ['Form', 'Html'];
 
     public function status(?string $status): string
     {
@@ -23,14 +24,29 @@ class UiHelper extends Helper
         }
         $label = AssetsTable::STATUSES[$status] ?? $status;
 
-        return '<span class="badge badge-' . h($status) . '">' . h($label) . '</span>';
+        return '<span class="status status-' . h($status) . '">' . h($label) . '</span>';
+    }
+
+    /**
+     * Inventarni broj kao nalepnica; sa linkom ako je dat URL.
+     */
+    public function tag(?string $number, array|string|null $url = null): string
+    {
+        if ($number === null || $number === '') {
+            return '';
+        }
+        if ($url === null) {
+            return '<span class="tag">' . h($number) . '</span>';
+        }
+
+        return $this->Html->link($number, $url, ['class' => 'tag']);
     }
 
     public function reverseType(?string $type): string
     {
         $label = ReversesTable::TYPES[$type] ?? (string)$type;
 
-        return '<span class="badge badge-' . h((string)$type) . '">' . h($label) . '</span>';
+        return '<span class="kind kind-' . h((string)$type) . '">' . h($label) . '</span>';
     }
 
     public function date(mixed $value): string

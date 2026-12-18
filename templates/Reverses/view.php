@@ -9,7 +9,7 @@ $this->assign('title', $reverse->number);
 <div class="page-head">
     <div>
         <h1>Revers <?= h($reverse->number) ?> <?= $this->Ui->reverseType($reverse->type) ?></h1>
-        <div class="sub"><?= $this->Ui->date($reverse->issue_date) ?> · izdao: <?= h($reverse->issued_by) ?></div>
+        <div class="sub">Izdat <?= $this->Ui->date($reverse->issue_date) ?>, izdao <?= h($reverse->issued_by) ?></div>
     </div>
     <div class="actions">
         <?= $this->Html->link('Otvori PDF', ['action' => 'pdf', $reverse->id], ['class' => 'btn', 'target' => '_blank']) ?>
@@ -35,9 +35,9 @@ $this->assign('title', $reverse->number);
         <?php foreach ($reverse->reverse_items as $i => $item): ?>
             <tr>
                 <td><?= $i + 1 ?></td>
-                <td><?= $item->asset_id ? $this->Html->link($item->inventory_number, ['controller' => 'Assets', 'action' => 'view', $item->asset_id]) : h($item->inventory_number) ?></td>
+                <td><?= $this->Ui->tag($item->inventory_number, $item->asset_id ? ['controller' => 'Assets', 'action' => 'view', $item->asset_id] : null) ?></td>
                 <td><?= h($item->description) ?></td>
-                <td><?= h($item->serial_number) ?></td>
+                <td class="mono"><?= h($item->serial_number) ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

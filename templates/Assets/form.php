@@ -14,17 +14,22 @@ $this->assign('title', $isNew ? 'Novo sredstvo' : 'Izmena sredstva');
 <div class="card" style="max-width: 900px">
     <?= $this->Form->create($asset) ?>
     <div class="form-grid">
+        <div class="form-section">Identifikacija</div>
         <?= $this->Form->control('inventory_number', ['label' => 'Inventarni broj', 'autofocus' => $isNew]) ?>
         <?= $this->Form->control('category_id', ['label' => 'Kategorija', 'options' => $categories, 'empty' => '— izaberite —']) ?>
         <?= $this->Form->control('manufacturer', ['label' => 'Proizvođač', 'placeholder' => 'npr. Dell']) ?>
         <?= $this->Form->control('model', ['label' => 'Model', 'placeholder' => 'npr. Latitude 5440']) ?>
         <?= $this->Form->control('serial_number', ['label' => 'Serijski broj']) ?>
+        <div></div>
+        <div class="form-section">Status i zaduženje</div>
         <?= $this->Form->control('status', ['label' => 'Status', 'options' => $statuses]) ?>
         <?= $this->Form->control('location_id', ['label' => 'Lokacija', 'options' => $locations, 'empty' => '— bez lokacije —']) ?>
         <div class="input select">
             <?= $this->Form->control('employee_id', ['label' => 'Zadužen', 'options' => $employees, 'empty' => '— nije zaduženo —', 'templates' => ['inputContainer' => '{{content}}']]) ?>
             <div class="help">Za zaduženje sa potpisom koristite revers.</div>
         </div>
+        <div></div>
+        <div class="form-section">Nabavka</div>
         <?= $this->Form->control('purchase_date', ['label' => 'Datum nabavke', 'type' => 'date', 'empty' => true]) ?>
         <?= $this->Form->control('purchase_price', ['label' => 'Nabavna cena', 'type' => 'number', 'step' => '0.01', 'min' => 0]) ?>
         <?= $this->Form->control('warranty_until', ['label' => 'Garancija do', 'type' => 'date', 'empty' => true]) ?>

@@ -9,7 +9,7 @@ $this->assign('title', $employee->full_name);
 <div class="page-head">
     <div>
         <h1><?= h($employee->full_name) ?></h1>
-        <div class="sub"><?= h(implode(' · ', array_filter([$employee->position, $employee->sector?->name]))) ?><?= $employee->active ? '' : ' · neaktivan' ?></div>
+        <div class="sub"><?= h(implode(', ', array_filter([$employee->position, $employee->sector?->name]))) ?><?= $employee->active ? '' : ' (neaktivan)' ?></div>
     </div>
     <div class="actions">
         <?php if ($canEdit): ?>
@@ -37,10 +37,10 @@ $this->assign('title', $employee->full_name);
         <tbody>
         <?php foreach ($employee->assets as $a): ?>
             <tr>
-                <td class="nowrap"><?= $this->Html->link($a->inventory_number, ['controller' => 'Assets', 'action' => 'view', $a->id]) ?></td>
+                <td class="nowrap"><?= $this->Ui->tag($a->inventory_number, ['controller' => 'Assets', 'action' => 'view', $a->id]) ?></td>
                 <td><?= h($a->category?->name) ?></td>
                 <td><?= h($a->name) ?></td>
-                <td><?= h($a->serial_number) ?></td>
+                <td class="mono"><?= h($a->serial_number) ?></td>
                 <td><?= h($a->location?->name) ?></td>
                 <td><?= $this->Ui->status($a->status) ?></td>
             </tr>

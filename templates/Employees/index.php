@@ -41,7 +41,7 @@ $this->assign('title', 'Zaposleni');
                 </td>
                 <td><?= h($e->position) ?></td>
                 <td><?= h($e->sector?->name) ?></td>
-                <td><?= h(implode(' · ', array_filter([$e->email, $e->phone]))) ?></td>
+                <td><?= h($e->email) ?><?= $e->email && $e->phone ? '<br>' : '' ?><span class="muted"><?= h($e->phone) ?></span></td>
                 <td class="num"><?= (int)$e->asset_count ?></td>
             </tr>
         <?php endforeach; ?>

@@ -14,28 +14,42 @@ $this->assign('title', 'Sredstva');
 $field = ['inputContainer' => '<div class="field">{{content}}</div>'];
 $activeFilters = array_filter($filters, fn($v) => $v !== '');
 ?>
+<?php
+$total = array_sum($counts);
+$plural = static function (int $n): string {
+    $m10 = $n % 10; $m100 = $n % 100;
+    if ($m10 === 1 && $m100 !== 11) { return 'sredstvo'; }
+    if ($m10 >= 2 && $m10 <= 4 && ($m100 < 12 || $m100 > 14)) { return 'sredstva'; }
+    return 'sredstava';
+};
+?>
 <div class="page-head">
-    <div>
-        <h1>IT sredstva</h1>
-        <div class="sub">Ukupno: <?= array_sum($counts) ?></div>
-    </div>
+    <h1>IT sredstva</h1>
     <div class="actions">
-        <?= $this->Html->link('Export u Excel (CSV)', ['action' => 'export', '?' => $activeFilters], ['class' => 'btn btn-secondary']) ?>
+        <?= $this->Html->link('Preuzmi CSV', ['action' => 'export', '?' => $activeFilters], ['class' => 'btn btn-secondary', 'title' => 'Trenutna lista, sa filterima, za Excel']) ?>
         <?php if ($canEdit): ?>
-            <?= $this->Html->link('+ Novo sredstvo', ['action' => 'add'], ['class' => 'btn']) ?>
+            <?= $this->Html->link('Dodaj sredstvo', ['action' => 'add'], ['class' => 'btn']) ?>
         <?php endif; ?>
     </div>
 </div>
 
-<div class="stats">
-    <?php foreach ($statuses as $key => $label): ?>
-        <?= $this->Html->link(
-            '<div class="num">' . (int)($counts[$key] ?? 0) . '</div><div class="lbl">' . h($label) . '</div>',
-            ['action' => 'index', '?' => ['status' => $key]],
-            ['class' => 'stat', 'escape' => false]
-        ) ?>
-    <?php endforeach; ?>
-</div>
+<section class="fleet" aria-label="Raspodela po statusu">
+    <div class="fleet-total"><span class="num"><?= $total ?></span><span class="lbl"><?= $plural($total) ?> u evidenciji</span></div>
+    <div class="fleet-bar" role="img" aria-label="Raspodela sredstava po statusu">
+        <?php foreach ($statuses as $key => $label): $n = (int)($counts[$key] ?? 0); if (!$n) continue; ?>
+            <span class="seg-<?= h($key) ?>" style="flex: <?= $n ?>" title="<?= h($label) ?>: <?= $n ?>"></span>
+        <?php endforeach; ?>
+    </div>
+    <div class="fleet-legend">
+        <?php foreach ($statuses as $key => $label): ?>
+            <?= $this->Html->link(
+                '<span class="status status-' . h($key) . '">' . h($label) . '</span><span class="n">' . (int)($counts[$key] ?? 0) . '</span>',
+                ['action' => 'index', '?' => ['status' => $filters['status'] === $key ? null : $key]],
+                ['escape' => false, 'class' => $filters['status'] === $key ? 'on' : null]
+            ) ?>
+        <?php endforeach; ?>
+    </div>
+</section>
 
 <?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'valueSources' => ['query']]) ?>
 <?= $this->Form->control('q', ['label' => false, 'type' => 'search', 'placeholder' => 'Inv. broj, model, serijski broj, zaposleni…', 'templates' => $field]) ?>
@@ -62,10 +76,10 @@ $activeFilters = array_filter($filters, fn($v) => $v !== '');
         <tbody>
         <?php foreach ($assets as $a): ?>
             <tr>
-                <td class="nowrap"><?= $this->Html->link($a->inventory_number, ['action' => 'view', $a->id]) ?></td>
+                <td class="nowrap"><?= $this->Ui->tag($a->inventory_number, ['action' => 'view', $a->id]) ?></td>
                 <td><?= h($a->category?->name) ?></td>
                 <td><?= h(trim($a->manufacturer . ' ' . $a->model)) ?></td>
-                <td><?= h($a->serial_number) ?></td>
+                <td class="mono"><?= h($a->serial_number) ?></td>
                 <td><?= $this->Ui->status($a->status) ?></td>
                 <td><?= $a->employee ? $this->Html->link($a->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $a->employee->id]) : '' ?></td>
                 <td><?= h($a->location?->name) ?></td>
@@ -73,7 +87,11 @@ $activeFilters = array_filter($filters, fn($v) => $v !== '');
             </tr>
         <?php endforeach; ?>
         <?php if ($assets->count() === 0): ?>
-            <tr><td colspan="8" class="empty">Nema sredstava za zadate filtere.</td></tr>
+            <tr><td colspan="8" class="empty">
+                <?php if ($activeFilters): ?>Nijedno sredstvo ne odgovara filterima. <?= $this->Html->link('Prikaži sva sredstva', ['action' => 'index']) ?>
+                <?php elseif ($canEdit): ?>Evidencija je prazna. Unesite prvo sredstvo.<br><?= $this->Html->link('Dodaj sredstvo', ['action' => 'add'], ['class' => 'btn']) ?>
+                <?php else: ?>Evidencija je prazna.<?php endif; ?>
+            </td></tr>
         <?php endif; ?>
         </tbody>
     </table>

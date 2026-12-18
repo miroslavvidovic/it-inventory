@@ -30,7 +30,8 @@ $selected = array_map('strval', $selected);
     </div>
 </div>
 
-<h2>Sredstva <span class="muted" id="picker-hint" style="font-weight:400;font-size:.9rem"></span></h2>
+<h2>Sredstva</h2>
+<p class="muted" style="margin-top:-.4rem"><span id="picker-hint"></span> <span class="picker-count" id="picker-count"></span></p>
 <div class="filters">
     <input type="search" id="asset-search" placeholder="Filtriraj po inv. broju, nazivu, serijskom broju…">
 </div>
@@ -42,10 +43,10 @@ $selected = array_map('strval', $selected);
             <tr data-employee="<?= (int)$a->employee_id ?>"
                 data-text="<?= h(mb_strtolower($a->inventory_number . ' ' . $a->name . ' ' . $a->serial_number . ' ' . ($a->category?->name ?? ''))) ?>">
                 <td><input type="checkbox" name="asset_ids[]" value="<?= (int)$a->id ?>" <?= in_array((string)$a->id, $selected, true) ? 'checked' : '' ?>></td>
-                <td class="nowrap"><?= h($a->inventory_number) ?></td>
+                <td class="nowrap"><?= $this->Ui->tag($a->inventory_number) ?></td>
                 <td><?= h($a->category?->name) ?></td>
                 <td><?= h($a->name) ?></td>
-                <td><?= h($a->serial_number) ?></td>
+                <td class="mono"><?= h($a->serial_number) ?></td>
                 <td><?= h($a->employee?->full_name) ?></td>
             </tr>
         <?php endforeach; ?>
@@ -67,6 +68,25 @@ $selected = array_map('strval', $selected);
     var rows = Array.prototype.slice.call(document.querySelectorAll('#asset-rows tr[data-employee]'));
     var empty = document.getElementById('no-assets');
     var hint = document.getElementById('picker-hint');
+    var counter = document.getElementById('picker-count');
+
+    function updateCount() {
+        var n = 0;
+        rows.forEach(function (row) {
+            var on = row.querySelector('input').checked;
+            row.classList.toggle('picked', on);
+            if (on) { n++; }
+        });
+        counter.textContent = n ? 'Izabrano: ' + n : '';
+    }
+    rows.forEach(function (row) {
+        row.addEventListener('click', function (e) {
+            if (e.target.tagName === 'INPUT') { updateCount(); return; }
+            var box = row.querySelector('input');
+            box.checked = !box.checked;
+            updateCount();
+        });
+    });
 
     function refresh() {
         var isAssign = type.value === 'zaduzenje';
@@ -74,8 +94,8 @@ $selected = array_map('strval', $selected);
         var q = search.value.trim().toLowerCase();
         var visible = 0;
         hint.textContent = isAssign
-            ? '— prikazana su sredstva koja nisu ni na koga zadužena'
-            : (emp ? '— prikazana su sredstva zadužena na izabranog zaposlenog' : '— prvo izaberite zaposlenog');
+            ? 'Prikazana su sredstva koja nisu ni na koga zadužena.'
+            : (emp ? 'Prikazana su sredstva zadužena na izabranog zaposlenog.' : 'Izaberite zaposlenog da biste videli njegova sredstva.');
         rows.forEach(function (row) {
             var box = row.querySelector('input');
             var owner = row.getAttribute('data-employee');
@@ -87,6 +107,7 @@ $selected = array_map('strval', $selected);
             if (ok) { visible++; }
         });
         empty.classList.toggle('hidden', visible > 0);
+        updateCount();
         empty.firstElementChild.textContent = isAssign ? 'Nema slobodnih sredstava.' : (emp ? 'Izabrani zaposleni nema zaduženih sredstava.' : 'Izaberite zaposlenog.');
     }
     type.addEventListener('change', refresh);

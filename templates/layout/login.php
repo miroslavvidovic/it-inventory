@@ -8,7 +8,7 @@
 <head>
     <?= $this->Html->charset() ?>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prijava · IT inventar</title>
+    <title>Prijava – IT inventar</title>
     <?= $this->Html->meta('icon') ?>
     <?= $this->Html->css(['normalize.min', 'app']) ?>
 </head>

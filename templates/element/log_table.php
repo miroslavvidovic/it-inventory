@@ -27,13 +27,13 @@ $count = 0;
                         ? $this->Html->link($log->asset_label, ['controller' => 'Assets', 'action' => 'view', $log->asset_id])
                         : h($log->asset_label) . ' <span class="muted">(obrisano)</span>' ?></td>
                 <?php endif; ?>
-                <td class="nowrap"><?= h(AssetLogsTable::ACTIONS[$log->action] ?? $log->action) ?></td>
+                <td class="nowrap"><span class="action action-<?= h($log->action) ?>"><?= h(AssetLogsTable::ACTIONS[$log->action] ?? $log->action) ?></span></td>
                 <td>
                     <?php $changes = $log->changeList(); ?>
                     <?php if ($changes): ?>
                         <ul class="changes">
                         <?php foreach ($changes as $label => [$old, $new]): ?>
-                            <li><strong><?= h($label) ?>:</strong> <span class="old"><?= h($old) ?></span> → <?= h($new) ?></li>
+                            <li><span class="field-name"><?= h($label) ?>:</span> <span class="old"><?= h($old) ?></span> <span aria-hidden="true">→</span> <span class="new"><?= h($new) ?></span></li>
                         <?php endforeach; ?>
                         </ul>
                     <?php endif; ?>
