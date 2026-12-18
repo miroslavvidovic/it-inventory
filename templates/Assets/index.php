@@ -58,12 +58,34 @@ $plural = static function (int $n): string {
 <?= $this->Form->control('location_id', ['label' => false, 'options' => ['none' => '— bez lokacije —'] + $locations->toArray(), 'empty' => 'Sve lokacije', 'templates' => $field]) ?>
 <?= $this->Form->control('employee_id', ['label' => false, 'options' => ['none' => '— nezaduženo —'] + $employees->toArray(), 'empty' => 'Svi zaposleni', 'templates' => $field]) ?>
 <?= $this->Form->button('Traži') ?>
-<?php if ($activeFilters): ?><?= $this->Html->link('Poništi', ['action' => 'index'], ['class' => 'btn btn-secondary']) ?><?php endif; ?>
 <?= $this->Form->end() ?>
 
+<?php
+$chipLabels = [
+    'q' => fn($v) => 'Pretraga: ' . $v,
+    'category_id' => fn($v) => 'Kategorija: ' . ($categories->toArray()[$v] ?? $v),
+    'status' => fn($v) => 'Status: ' . ($statuses[$v] ?? $v),
+    'location_id' => fn($v) => 'Lokacija: ' . ($v === 'none' ? 'bez lokacije' : ($locations->toArray()[$v] ?? $v)),
+    'employee_id' => fn($v) => 'Zadužen: ' . ($v === 'none' ? 'niko' : ($employees->toArray()[$v] ?? $v)),
+];
+?>
+<?php if ($activeFilters): ?>
+<div class="chips" aria-label="Aktivni filteri">
+    <?php foreach ($activeFilters as $key => $val): ?>
+        <?= $this->Html->link(
+            h($chipLabels[$key]($val)) . '<span class="x" aria-hidden="true">×</span>',
+            ['action' => 'index', '?' => array_diff_key($activeFilters, [$key => 1])],
+            ['class' => 'chip', 'escape' => false, 'title' => 'Ukloni filter']
+        ) ?>
+    <?php endforeach; ?>
+    <?php if (count($activeFilters) > 1): ?><?= $this->Html->link('Ukloni sve', ['action' => 'index'], ['class' => 'chip-clear']) ?><?php endif; ?>
+</div>
+<?php endif; ?>
+
 <div class="table-wrap">
-    <table>
+    <table class="assets-table">
         <thead><tr>
+            <?php if ($canEdit): ?><th class="check"><input type="checkbox" id="check-all" aria-label="Izaberi sve na stranici"></th><?php endif; ?>
             <th><?= $this->Paginator->sort('Assets.inventory_number', 'Inv. broj') ?></th>
             <th><?= $this->Paginator->sort('Categories.name', 'Kategorija') ?></th>
             <th><?= $this->Paginator->sort('Assets.manufacturer', 'Naziv') ?></th>
@@ -76,9 +98,10 @@ $plural = static function (int $n): string {
         <tbody>
         <?php foreach ($assets as $a): ?>
             <tr data-href="<?= $this->Url->build(['action' => 'view', $a->id]) ?>">
+                <?php if ($canEdit): ?><td class="check"><input type="checkbox" name="ids[]" value="<?= (int)$a->id ?>" form="bulk-form" aria-label="Izaberi <?= h($a->inventory_number) ?>"></td><?php endif; ?>
                 <td class="nowrap"><?= $this->Ui->tag($a->inventory_number, ['action' => 'view', $a->id]) ?></td>
                 <td><?= h($a->category?->name) ?></td>
-                <td><?= h(trim($a->manufacturer . ' ' . $a->model)) ?></td>
+                <td class="name-cell"><?= h($a->name) ?></td>
                 <td class="mono"><?= h($a->serial_number) ?></td>
                 <td><?= $this->Ui->status($a->status) ?></td>
                 <td class="nowrap"><?= $a->employee ? $this->Ui->avatar($a->employee->full_name, 'sm') . ' ' . $this->Html->link($a->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $a->employee->id]) : '' ?></td>
@@ -87,7 +110,7 @@ $plural = static function (int $n): string {
             </tr>
         <?php endforeach; ?>
         <?php if ($assets->count() === 0): ?>
-            <tr><td colspan="8" class="empty">
+            <tr><td colspan="<?= $canEdit ? 9 : 8 ?>" class="empty">
                 <?php if ($activeFilters): ?>Nijedno sredstvo ne odgovara filterima. <?= $this->Html->link('Prikaži sva sredstva', ['action' => 'index']) ?>
                 <?php elseif ($canEdit): ?>Evidencija je prazna. Unesite prvo sredstvo.<br><?= $this->Html->link('Dodaj sredstvo', ['action' => 'add'], ['class' => 'btn']) ?>
                 <?php else: ?>Evidencija je prazna.<?php endif; ?>
@@ -97,3 +120,66 @@ $plural = static function (int $n): string {
     </table>
 </div>
 <?= $this->element('paginator') ?>
+
+<?php if ($canEdit): ?>
+<?= $this->Form->create(null, ['url' => ['action' => 'bulk'], 'id' => 'bulk-form', 'class' => 'bulk-bar', 'hidden' => true]) ?>
+    <span class="bulk-count"><strong id="bulk-n">0</strong> izabrano</span>
+    <select name="field" id="bulk-field" aria-label="Šta menjate">
+        <option value="status">Promeni status</option>
+        <option value="location_id">Promeni lokaciju</option>
+        <option value="category_id">Promeni kategoriju</option>
+        <option value="delete">Obriši</option>
+    </select>
+    <select name="value" data-for="status" aria-label="Novi status">
+        <?php foreach ($statuses as $k => $label): ?><option value="<?= h($k) ?>"><?= h($label) ?></option><?php endforeach; ?>
+    </select>
+    <select name="value" data-for="location_id" aria-label="Nova lokacija" disabled hidden>
+        <option value="">— bez lokacije —</option>
+        <?php foreach ($locations as $k => $label): ?><option value="<?= h($k) ?>"><?= h($label) ?></option><?php endforeach; ?>
+    </select>
+    <select name="value" data-for="category_id" aria-label="Nova kategorija" disabled hidden>
+        <option value="">— bez kategorije —</option>
+        <?php foreach ($categories as $k => $label): ?><option value="<?= h($k) ?>"><?= h($label) ?></option><?php endforeach; ?>
+    </select>
+    <button type="submit" id="bulk-apply">Primeni</button>
+    <button type="button" class="btn-link bulk-cancel" id="bulk-cancel">Poništi izbor</button>
+<?= $this->Form->end() ?>
+<script>
+(function () {
+    var form = document.getElementById('bulk-form');
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('input[name="ids[]"]'));
+    var all = document.getElementById('check-all');
+    var n = document.getElementById('bulk-n');
+    var field = document.getElementById('bulk-field');
+    var apply = document.getElementById('bulk-apply');
+    function sync() {
+        var c = boxes.filter(function (b) { return b.checked; }).length;
+        n.textContent = c;
+        form.hidden = c === 0;
+        all.checked = c > 0 && c === boxes.length;
+        all.indeterminate = c > 0 && c < boxes.length;
+        boxes.forEach(function (b) { b.closest('tr').classList.toggle('picked', b.checked); });
+    }
+    function syncField() {
+        form.querySelectorAll('select[data-for]').forEach(function (s) {
+            var on = s.getAttribute('data-for') === field.value;
+            s.hidden = !on; s.disabled = !on;
+        });
+        apply.textContent = field.value === 'delete' ? 'Obriši izabrano' : 'Primeni';
+        apply.classList.toggle('danger', field.value === 'delete');
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', sync); });
+    all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); sync(); });
+    field.addEventListener('change', syncField);
+    document.getElementById('bulk-cancel').addEventListener('click', function () { boxes.forEach(function (b) { b.checked = false; }); sync(); });
+    form.addEventListener('submit', function (e) {
+        var c = n.textContent;
+        var msg = field.value === 'delete'
+            ? 'Trajno obrisati ' + c + ' sredstava? Istorija i reversi ostaju sačuvani.'
+            : 'Primeniti izmenu na ' + c + ' sredstava?';
+        if (!window.confirm(msg)) { e.preventDefault(); }
+    });
+    syncField(); sync();
+})();
+</script>
+<?php endif; ?>

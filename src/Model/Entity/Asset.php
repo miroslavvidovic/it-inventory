@@ -38,7 +38,13 @@ class Asset extends Entity
      */
     protected function _getName(): string
     {
-        $name = trim(($this->manufacturer ?? '') . ' ' . ($this->model ?? ''));
+        $manufacturer = trim((string)$this->manufacturer);
+        $model = trim((string)$this->model);
+        if ($model !== '' && ($manufacturer === '' || stripos($model, $manufacturer) === 0 || str_starts_with($model, 'Sklopljeni'))) {
+            $name = $model;
+        } else {
+            $name = trim($manufacturer . ' ' . $model);
+        }
         if ($name === '' && $this->has('category')) {
             $name = (string)$this->category?->name;
         }

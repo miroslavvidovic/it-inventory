@@ -101,6 +101,65 @@ class AssetsController extends AppController
     }
 
     /**
+     * Grupna izmena izabranih sredstava: status, lokacija, kategorija ili brisanje.
+     * Svaka izmena se upisuje u istoriju pojedinačnog sredstva.
+     */
+    public function bulk()
+    {
+        $this->request->allowMethod(['post']);
+        $ids = array_values(array_filter(array_map('intval', (array)$this->request->getData('ids'))));
+        $field = (string)$this->request->getData('field');
+        $value = $this->request->getData('value');
+        $back = $this->referer(['action' => 'index'], true);
+
+        if ($ids === []) {
+            $this->Flash->error('Niste izabrali nijedno sredstvo.');
+
+            return $this->redirect($back);
+        }
+
+        $assets = $this->Assets->find()->where(['Assets.id IN' => $ids])->all();
+        $done = 0;
+
+        if ($field === 'delete') {
+            $this->Assets->getConnection()->transactional(function () use ($assets, &$done) {
+                foreach ($assets as $asset) {
+                    $this->Assets->deleteOrFail($asset, $this->logOptions(['atomic' => false]));
+                    $done++;
+                }
+            });
+            $this->Flash->success('Obrisano sredstava: ' . $done . '.');
+
+            return $this->redirect($back);
+        }
+
+        if (!in_array($field, ['status', 'location_id', 'category_id'], true)) {
+            $this->Flash->error('Izaberite šta menjate.');
+
+            return $this->redirect($back);
+        }
+        if ($value === '' || $value === null) {
+            $value = null;
+            if ($field === 'status') {
+                $this->Flash->error('Izaberite novi status.');
+
+                return $this->redirect($back);
+            }
+        }
+
+        $this->Assets->getConnection()->transactional(function () use ($assets, $field, $value, &$done) {
+            foreach ($assets as $asset) {
+                $asset = $this->Assets->patchEntity($asset, [$field => $value], ['fields' => [$field]]);
+                $this->Assets->saveOrFail($asset, $this->logOptions(['atomic' => false]));
+                $done++;
+            }
+        });
+        $this->Flash->success('Izmenjeno sredstava: ' . $done . '.');
+
+        return $this->redirect($back);
+    }
+
+    /**
      * Export trenutne liste (sa filterima) u CSV koji Excel otvara direktno.
      */
     public function export()

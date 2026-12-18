@@ -41,11 +41,11 @@ if ($canEdit) {
 <div class="shell">
     <aside class="sidebar">
         <a class="brand" href="<?= $this->Url->build('/') ?>"><span class="brand-mark" aria-hidden="true"></span>IT inventar</a>
-        <form class="quick-search" action="<?= $this->Url->build(['controller' => 'Assets', 'action' => 'index']) ?>" method="get" role="search">
+        <button type="button" class="quick-search" id="open-palette" aria-haspopup="dialog">
             <?= $this->Ui->icon('search') ?>
-            <input type="search" name="q" id="quick-search" placeholder="Pretraga sredstava" aria-label="Pretraga sredstava" autocomplete="off">
-            <kbd title="Pritisnite / za pretragu">/</kbd>
-        </form>
+            <span>Pretraga</span>
+            <kbd>Ctrl K</kbd>
+        </button>
         <nav class="nav" aria-label="Glavni meni">
             <?php foreach ($groups as $groupName => $items): ?>
             <div class="nav-group">
@@ -76,32 +76,35 @@ if ($canEdit) {
     </aside>
     <div class="content">
         <main>
-            <?= $this->Flash->render() ?>
             <?= $this->fetch('content') ?>
         </main>
     </div>
 </div>
+<div class="toasts" role="status" aria-live="polite"><?= $this->Flash->render() ?></div>
+
+<dialog class="palette" id="palette" aria-label="Pretraga">
+    <div class="palette-input">
+        <?= $this->Ui->icon('search') ?>
+        <input type="text" id="palette-q" placeholder="Inventarni broj, serijski broj, model, zaposleni, revers…" autocomplete="off" spellcheck="false"
+               data-url="<?= $this->Url->build(['controller' => 'Search', 'action' => 'index']) ?>">
+        <kbd>Esc</kbd>
+    </div>
+    <div class="palette-results" id="palette-results" role="listbox"></div>
+    <div class="palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> izbor</span><span><kbd>Enter</kbd> otvori</span>
+        <span class="palette-all"></span>
+    </div>
+</dialog>
+<script type="application/json" id="palette-actions"><?= json_encode(array_values(array_filter([
+    $canEdit ? ['title' => 'Dodaj sredstvo', 'url' => $this->Url->build(['controller' => 'Assets', 'action' => 'add']), 'icon' => 'plus'] : null,
+    $canEdit ? ['title' => 'Novo zaduženje (revers)', 'url' => $this->Url->build(['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'zaduzenje']]), 'icon' => 'arrow-in'] : null,
+    $canEdit ? ['title' => 'Novo razduženje (revers)', 'url' => $this->Url->build(['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'razduzenje']]), 'icon' => 'arrow-out'] : null,
+    $canEdit ? ['title' => 'Novi zaposleni', 'url' => $this->Url->build(['controller' => 'Employees', 'action' => 'add']), 'icon' => 'users'] : null,
+    ['title' => 'Preuzmi CSV svih sredstava', 'url' => $this->Url->build(['controller' => 'Assets', 'action' => 'export']), 'icon' => 'download'],
+    ['title' => 'Istorija izmena', 'url' => $this->Url->build(['controller' => 'AssetLogs', 'action' => 'index']), 'icon' => 'history'],
+])), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
+<script type="application/json" id="icon-paths"><?= json_encode(\App\View\Helper\UiHelper::ICONS, JSON_HEX_TAG) ?></script>
 <?= $this->fetch('script') ?>
-<script>
-(function () {
-    // "/" fokusira pretragu (kao u Linearu i GitHubu)
-    var search = document.getElementById('quick-search');
-    document.addEventListener('keydown', function (e) {
-        var t = e.target.tagName;
-        if (e.key === '/' && t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT' && search) {
-            e.preventDefault();
-            search.focus();
-        }
-    });
-    // Klik bilo gde u redu otvara zapis (ako red ima data-href)
-    document.querySelectorAll('tr[data-href]').forEach(function (row) {
-        row.addEventListener('click', function (e) {
-            if (e.target.closest('a, button, input, form, label')) { return; }
-            if (window.getSelection && String(window.getSelection())) { return; }
-            window.location = row.getAttribute('data-href');
-        });
-    });
-})();
-</script>
+<?= $this->Html->script('app') ?>
 </body>
 </html>
