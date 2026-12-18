@@ -21,7 +21,7 @@
     <title>
         <?= $this->fetch('title') ?>
     </title>
-    <?= $this->Html->meta('icon') ?>
+    <?= $this->element('head_icons') ?>
 
     <?= $this->Html->css(['normalize.min', 'app']) ?>
 

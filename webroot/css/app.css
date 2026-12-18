@@ -347,25 +347,6 @@ textarea { min-height: 90px; resize: vertical; }
 .asset-picker tbody tr.picked { background: var(--cobalt-tint); }
 .picker-count { color: var(--cobalt-dark); font-weight: 600; }
 
-/* ---------- Prijava ---------- */
-body.login {
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    background:
-        radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 22px 22px,
-        var(--ink);
-    padding: 1rem;
-}
-.login-box { width: 100%; max-width: 400px; }
-.login-box .card { padding: 2.25rem 2rem 2rem; border: 0; box-shadow: 0 24px 48px rgba(0, 0, 0, .28); }
-.login-brand { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.75rem; }
-.login-brand .brand-mark { width: 42px; height: 30px; }
-.login-brand .t { font-size: 1.35rem; font-weight: 650; color: var(--ink); line-height: 1.1; }
-.login-brand .s { color: var(--muted); font-size: .9rem; }
-.login-box button { width: 100%; padding: .7rem; margin-top: .5rem; }
-.login-box .message { margin-bottom: 1rem; }
-
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
 }
@@ -676,3 +657,86 @@ tr:hover .rename-btn, .rename-btn:focus-visible { opacity: 1; }
 .rename-btn span { display: none; }
 .rename-input { padding: .35rem .5rem !important; font-size: .92rem; }
 td.saved { background: #ecf8f1; transition: background 1s; }
+
+/* =====================================================================
+ * Prijava: levo scena sa nalepnicama opreme, desno forma
+ * ===================================================================== */
+body.login { background: var(--surface); min-height: 100vh; }
+.login-shell { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100vh; }
+
+.login-side {
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+    padding: 2.5rem 3rem;
+    color: #c9d1e0;
+    background:
+        radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .06) 1px, transparent 0) 0 0 / 24px 24px,
+        radial-gradient(120% 80% at 80% 10%, #22305a 0%, transparent 60%),
+        var(--ink);
+}
+.login-mark { display: flex; align-items: center; gap: .7rem; color: #fff; font-weight: 650; font-size: 1.15rem; }
+.login-mark img { border-radius: 9px; }
+
+/* Scena: tri nalepnice opreme, blago ukoso */
+.login-stage { position: relative; height: 300px; max-width: 520px; width: 100%; margin: 0 auto; }
+.ltag {
+    position: absolute; display: grid; grid-template-columns: auto 92px; grid-template-rows: auto auto;
+    background: linear-gradient(180deg, #fdfdfe 0%, #dfe5ed 100%);
+    border: 1px solid #b9c2cf; border-radius: 8px;
+    box-shadow: inset 0 1px 0 #fff, 0 18px 40px rgba(0, 0, 0, .35);
+    color: var(--ink); overflow: hidden;
+}
+.ltag-code { font-family: var(--mono); font-weight: 500; font-size: 1.55rem; letter-spacing: .03em; padding: .55rem 1rem .1rem; }
+.ltag-bars {
+    grid-row: 1 / span 2; grid-column: 2;
+    border-left: 1px dashed #b9c2cf;
+    background: repeating-linear-gradient(90deg,
+        var(--ink) 0 3px, transparent 3px 5px, var(--ink) 5px 6px, transparent 6px 9px,
+        var(--ink) 9px 13px, transparent 13px 14px, var(--ink) 14px 15px, transparent 15px 19px) center / 70px 62% no-repeat;
+}
+.ltag-row { display: flex; align-items: center; gap: .45rem; font-size: .85rem; font-weight: 550; color: #4a5468; padding: 0 1rem .6rem; }
+.led { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--led-idle); box-shadow: 0 0 0 3px rgba(138, 148, 166, .22); }
+.led.on { background: var(--led-on); box-shadow: 0 0 0 3px rgba(31, 164, 99, .22), 0 0 10px rgba(31, 164, 99, .7); }
+.led.warn { background: var(--led-warn); box-shadow: 0 0 0 3px rgba(224, 161, 0, .22); }
+.ltag-a { left: 4%; top: 8%; transform: rotate(-4deg); z-index: 3; }
+.ltag-b { right: 2%; top: 38%; transform: rotate(3deg); z-index: 2; opacity: .96; }
+.ltag-c { left: 14%; bottom: 2%; transform: rotate(-1.5deg); z-index: 1; opacity: .9; }
+
+.login-copy { max-width: 30rem; }
+.login-copy h2 { color: #fff; font-size: 1.7rem; line-height: 1.2; letter-spacing: -0.02em; font-weight: 650; margin: 0 0 .6rem; }
+.login-copy p { margin: 0; color: #9aa5bd; font-size: 1rem; }
+.login-company { color: #7f8aa3; font-size: .88rem; }
+
+.login-main { display: grid; place-items: center; padding: 2.5rem 1.5rem; }
+.login-box { width: 100%; max-width: 380px; }
+.login-box h1 { font-size: 1.75rem; margin-bottom: .35rem; }
+.login-lead { color: var(--muted); margin: 0 0 1.75rem; }
+.login-form .input { margin-bottom: 1.1rem; }
+.login-form input[type=text], .login-form input[type=password] { padding: .7rem .8rem; font-size: 1rem; }
+.login-box .message { margin-bottom: 1.25rem; }
+.login-submit { width: 100%; padding: .75rem; font-size: 1rem; margin-top: .35rem; }
+.login-submit:disabled { opacity: .7; cursor: progress; }
+.login-help { color: var(--muted); font-size: .88rem; margin-top: 1.5rem; }
+
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 5.5rem !important; }
+.pw-toggle {
+    position: absolute; right: .35rem; top: 50%; transform: translateY(-50%);
+    background: none; border: 0; color: var(--muted); font-size: .85rem; font-weight: 550; padding: .35rem .6rem;
+}
+.pw-toggle:hover { background: #f1f3f7; color: var(--ink); border: 0; }
+.caps-warn { color: #8a6400; font-size: .85rem; margin-top: .35rem; }
+
+.login-mobile-mark { display: none; }
+
+@media (max-width: 960px) {
+    .login-shell { grid-template-columns: 1fr; }
+    .login-side { display: none; }
+    body.login { background: var(--paper); }
+    .login-main { align-items: start; padding-top: 12vh; }
+    .login-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 2rem 1.5rem; }
+    .login-mobile-mark { display: flex; align-items: center; gap: .6rem; font-weight: 650; color: var(--ink); margin-bottom: 1.5rem; }
+    .login-mobile-mark img { border-radius: 8px; }
+}
+
+.brand-logo { border-radius: 7px; box-shadow: 0 0 0 1px #2c3854; }

@@ -33,14 +33,14 @@ if ($canEdit) {
     <?= $this->Html->charset() ?>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($this->fetch('title')) ?> – IT inventar</title>
-    <?= $this->Html->meta('icon') ?>
+    <?= $this->element('head_icons') ?>
     <?= $this->Html->css(['normalize.min', 'app']) ?>
     <?= $this->fetch('css') ?>
 </head>
 <body>
 <div class="shell">
     <aside class="sidebar">
-        <a class="brand" href="<?= $this->Url->build('/') ?>"><span class="brand-mark" aria-hidden="true"></span>IT inventar</a>
+        <a class="brand" href="<?= $this->Url->build('/') ?>"><img class="brand-logo" src="<?= $this->Url->build('/favicon.svg') ?>" alt="" width="28" height="28">IT inventar</a>
         <button type="button" class="quick-search" id="open-palette" aria-haspopup="dialog">
             <?= $this->Ui->icon('search') ?>
             <span>Pretraga</span>
