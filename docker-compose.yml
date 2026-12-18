@@ -11,3 +11,10 @@ services:
     env_file: .env
     ports:
       - "83:80"
+    volumes:
+      # Prilozi uz sredstva ostaju i posle rebuild-a kontejnera
+      - uploads:/var/www/html/uploads
+
+volumes:
+  uploads:
+    name: it-inventory-uploads

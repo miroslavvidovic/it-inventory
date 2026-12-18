@@ -29,6 +29,16 @@ $this->assign('title', $isNew ? 'Novo sredstvo' : 'Izmena sredstva');
             <div class="help">Za zaduženje sa potpisom koristite revers.</div>
         </div>
         <div></div>
+        <div class="form-section">Tehnički podaci <span class="muted">(za računare i mrežnu opremu)</span></div>
+        <?= $this->Form->control('os', ['label' => 'Operativni sistem', 'placeholder' => 'npr. Windows 11 Pro', 'list' => 'os-list']) ?>
+        <?= $this->Form->control('cpu', ['label' => 'Procesor', 'placeholder' => 'npr. Intel Core i5-12500']) ?>
+        <?= $this->Form->control('ip_address', ['label' => 'IP adresa', 'placeholder' => 'npr. 192.168.26.50', 'class' => 'mono-input']) ?>
+        <?= $this->Form->control('mac_address', ['label' => 'MAC adresa', 'placeholder' => 'npr. 00:1A:2B:3C:4D:5E', 'class' => 'mono-input']) ?>
+        <?= $this->Form->control('ram', ['label' => 'RAM', 'placeholder' => 'npr. 16 GB']) ?>
+        <?= $this->Form->control('storage', ['label' => 'Disk', 'placeholder' => 'npr. 512 GB SSD']) ?>
+        <datalist id="os-list">
+            <?php foreach (['Windows 11 Pro', 'Windows 10 Pro', 'Windows 7 Professional', 'Windows Server 2022', 'Ubuntu 24.04 LTS', 'macOS', 'Android', 'iOS'] as $o): ?><option value="<?= h($o) ?>"><?php endforeach; ?>
+        </datalist>
         <div class="form-section">Nabavka</div>
         <?= $this->Form->control('purchase_date', ['label' => 'Datum nabavke', 'type' => 'date', 'empty' => true]) ?>
         <?= $this->Form->control('purchase_price', ['label' => 'Nabavna cena', 'type' => 'number', 'step' => '0.01', 'min' => 0]) ?>

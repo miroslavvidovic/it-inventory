@@ -278,4 +278,34 @@
         if (s.closest('.bulk-bar')) { return; }
         if (s.hasAttribute('data-search') || s.options.length > 15) { enhance(s); }
     });
+
+    /* ---------- Prilozi: izbor i prevlačenje fajlova ---------- */
+    document.querySelectorAll('.upload-form').forEach(function (form) {
+        var zone = form.querySelector('.dropzone');
+        var input = form.querySelector('input[type=file]');
+        var row = form.querySelector('.upload-row');
+        var text = form.querySelector('.dz-text');
+        function show() {
+            var n = input.files.length;
+            row.hidden = n === 0;
+            if (n) {
+                text.innerHTML = '<strong>' + n + (n === 1 ? ' fajl izabran' : ' fajla izabrano') + '</strong>: ' +
+                    esc(Array.prototype.map.call(input.files, function (f) { return f.name; }).join(', '));
+            }
+        }
+        input.addEventListener('change', show);
+        ['dragenter', 'dragover'].forEach(function (ev) {
+            zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('over'); });
+        });
+        ['dragleave', 'drop'].forEach(function (ev) {
+            zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('over'); });
+        });
+        zone.addEventListener('drop', function (e) {
+            if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); }
+        });
+        form.addEventListener('submit', function () {
+            var b = form.querySelector('button[type=submit]');
+            b.disabled = true; b.textContent = 'Otpremanje…';
+        });
+    });
 })();

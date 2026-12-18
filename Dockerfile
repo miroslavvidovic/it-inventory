@@ -25,7 +25,7 @@ RUN composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-a
 COPY . .
 RUN cp config/app_local.docker.php config/app_local.php \
     && composer dump-autoload --no-dev --optimize \
-    && mkdir -p tmp/cache/models tmp/cache/persistent tmp/cache/views tmp/sessions tmp/mpdf logs \
-    && chown -R www-data:www-data tmp logs
+    && mkdir -p tmp/cache/models tmp/cache/persistent tmp/cache/views tmp/sessions tmp/mpdf logs uploads \
+    && chown -R www-data:www-data tmp logs uploads
 
 EXPOSE 80

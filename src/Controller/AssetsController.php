@@ -40,7 +40,9 @@ class AssetsController extends AppController
 
     public function view(?string $id = null)
     {
-        $asset = $this->Assets->get($id, contain: ['Categories', 'Locations', 'Employees' => ['Sectors'], 'AssetLogs']);
+        $asset = $this->Assets->get($id, contain: [
+            'Categories', 'Locations', 'Employees' => ['Sectors'], 'AssetLogs', 'AssetServices', 'AssetFiles',
+        ]);
         $reverses = $this->fetchTable('Reverses')->find()
             ->innerJoinWith('ReverseItems', fn($q) => $q->where(['ReverseItems.asset_id' => $asset->id]))
             ->orderBy(['Reverses.issue_date' => 'DESC', 'Reverses.id' => 'DESC'])
@@ -98,6 +100,57 @@ class AssetsController extends AppController
         }
 
         return $this->redirect(['action' => 'index']);
+    }
+
+    /**
+     * Formati nalepnica (mere u mm): naziv, širina, visina, kolona, redova,
+     * gornja margina, leva margina, razmak između kolona.
+     */
+    public const LABEL_FORMATS = [
+        'a4-3x8' => ['A4, 3 × 8 nalepnica (70 × 37 mm)', 70, 37, 3, 8, 0.5, 0, 0],
+        'a4-3x7' => ['A4, 3 × 7 nalepnica (63,5 × 38,1 mm, L7160)', 63.5, 38.1, 3, 7, 15.15, 7.21, 2.54],
+        'a4-2x7' => ['A4, 2 × 7 nalepnica (99,1 × 38,1 mm, L7163)', 99.1, 38.1, 2, 7, 15.15, 4.65, 2.54],
+        'roll-62' => ['Traka 62 × 29 mm (Brother QL)', 62, 29, 1, 1, 0, 0, 0],
+    ];
+
+    /**
+     * Štampa nalepnica sa QR kodom. Izabrana sredstva (ids[]) ili sva iz trenutne pretrage.
+     */
+    public function labels()
+    {
+        $ids = array_values(array_filter(array_map('intval', (array)$this->request->getQuery('ids'))));
+        $query = $ids
+            ? $this->Assets->find()->contain(['Categories'])->where(['Assets.id IN' => $ids])
+            : $this->Assets->find('filtered', filters: $this->filters());
+        $assets = $query->orderBy(['Assets.inventory_number' => 'ASC'])->limit(1000)->all();
+
+        $format = (string)$this->request->getQuery('format', 'a4-3x8');
+        if (!isset(self::LABEL_FORMATS[$format])) {
+            $format = 'a4-3x8';
+        }
+        $skip = max(0, min(100, (int)$this->request->getQuery('skip', 0)));
+
+        $options = new \chillerlan\QRCode\QROptions([
+            'outputInterface' => \chillerlan\QRCode\Output\QRMarkupSVG::class,
+            'outputBase64' => false,
+            'eccLevel' => \chillerlan\QRCode\Common\EccLevel::M,
+            'addQuietzone' => true,
+            'quietzoneSize' => 1,
+            'drawLightModules' => false,
+            'connectPaths' => true,
+            'svgAddXmlHeader' => false,
+        ]);
+        $codes = [];
+        foreach ($assets as $asset) {
+            $url = \Cake\Routing\Router::url(['controller' => 'Assets', 'action' => 'view', $asset->id], true);
+            $codes[$asset->id] = (new \chillerlan\QRCode\QRCode($options))->render($url);
+        }
+
+        $this->viewBuilder()->setLayout('print');
+        $this->set(compact('assets', 'codes', 'format', 'skip', 'ids'));
+        $this->set('formats', self::LABEL_FORMATS);
+        $this->set('company', (string)\Cake\Core\Configure::read('Company.name', ''));
+        $this->set('filters', $ids ? [] : array_filter($this->filters(), fn($v) => $v !== ''));
     }
 
     /**
@@ -190,7 +243,8 @@ class AssetsController extends AppController
         $out = fopen('php://temp', 'r+');
         fwrite($out, "\xEF\xBB\xBF"); // BOM, da Excel prepozna UTF-8 (č, ć, ž, š, đ)
         $header = [
-            'Inventarni broj', 'Naziv', 'Kategorija', 'Proizvođač', 'Model', 'Serijski broj', 'Status',
+            'Inventarni broj', 'Naziv', 'Kategorija', 'Proizvođač', 'Model', 'Serijski broj',
+            'Operativni sistem', 'IP adresa', 'MAC adresa', 'Procesor', 'RAM', 'Disk', 'Status',
             'Lokacija', 'Zadužen', 'Datum nabavke', 'Nabavna cena', 'Garancija do', 'Napomena',
         ];
         fputcsv($out, $header, ';', '"', '');
@@ -202,6 +256,12 @@ class AssetsController extends AppController
                 $a->manufacturer,
                 $a->model,
                 $a->serial_number,
+                $a->os,
+                $a->ip_address,
+                $a->mac_address,
+                $a->cpu,
+                $a->ram,
+                $a->storage,
                 $a->status_label,
                 $a->location?->name,
                 $a->employee?->full_name,
@@ -230,7 +290,7 @@ class AssetsController extends AppController
     protected function filters(): array
     {
         $filters = [];
-        foreach (['q', 'category_id', 'location_id', 'employee_id', 'status'] as $key) {
+        foreach (['q', 'category_id', 'location_id', 'employee_id', 'status', 'os'] as $key) {
             $filters[$key] = trim((string)$this->request->getQuery($key));
         }
 
@@ -244,5 +304,17 @@ class AssetsController extends AppController
         $this->set('employees', $this->Assets->Employees->find('list')
             ->orderBy(['last_name' => 'ASC', 'first_name' => 'ASC'])->all());
         $this->set('statuses', AssetsTable::STATUSES);
+        $osList = $this->Assets->find()
+            ->select(['os', 'cnt' => $this->Assets->find()->func()->count('*')])
+            ->where(['os IS NOT' => null])
+            ->groupBy(['os'])
+            ->orderBy(['os' => 'ASC'])
+            ->disableHydration()
+            ->all();
+        $oses = [];
+        foreach ($osList as $row) {
+            $oses[$row['os']] = $row['os'] . ' (' . $row['cnt'] . ')';
+        }
+        $this->set('oses', $oses);
     }
 }

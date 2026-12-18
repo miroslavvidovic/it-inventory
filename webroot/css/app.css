@@ -740,3 +740,116 @@ body.login { background: var(--surface); min-height: 100vh; }
 }
 
 .brand-logo { border-radius: 7px; box-shadow: 0 0 0 1px #2c3854; }
+
+/* =====================================================================
+ * v6: tehnički podaci, servis, prilozi, nalepnice, grupni reversi
+ * ===================================================================== */
+.mono-input { font-family: var(--mono); }
+.form-section .muted { font-weight: 400; font-size: .85rem; }
+
+/* Forma koja se otvara u panelu */
+.inline-form { margin-top: 1rem; border-top: 1px solid var(--line-soft); padding-top: .85rem; }
+.inline-form summary {
+    cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: .35rem;
+    color: var(--cobalt); font-weight: 550;
+}
+.inline-form summary::-webkit-details-marker { display: none; }
+.inline-form summary .icon { width: 16px; height: 16px; }
+.inline-form[open] summary { margin-bottom: 1rem; }
+
+/* Servis */
+.service-list { list-style: none; margin: 0; padding: 0; }
+.service-list li { padding: .75rem 0; border-top: 1px solid var(--line-soft); }
+.service-list li:first-child { border-top: 0; padding-top: 0; }
+.service-list li.open { border-left: 3px solid var(--led-warn); padding-left: .75rem; }
+.service-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.service-cost { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.service-meta { color: var(--muted); font-size: .88rem; margin-top: .15rem; }
+.service-work { font-size: .9rem; margin-top: .35rem; background: #f8f9fb; border-radius: 6px; padding: .45rem .65rem; }
+.service-actions { display: flex; gap: 1rem; margin-top: .4rem; font-size: .88rem; }
+.service-actions .btn-link { font-size: .88rem; color: var(--muted); }
+.service-actions .btn-link:hover { color: var(--led-off); }
+
+/* Prilozi */
+.file-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.file-list li { display: flex; align-items: center; gap: .85rem; padding: .55rem 0; border-top: 1px solid var(--line-soft); }
+.file-list li:first-child { border-top: 0; padding-top: 0; }
+.file-thumb {
+    flex: none; width: 44px; height: 44px; border-radius: 6px; overflow: hidden;
+    border: 1px solid var(--line); background: #f6f7fa; display: grid; place-items: center;
+}
+.file-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.file-ext { font-family: var(--mono); font-size: .7rem; font-weight: 500; color: var(--cobalt-dark); }
+.file-info { flex: 1; min-width: 0; }
+.file-info .muted { font-size: .84rem; }
+.file-name { font-weight: 550; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-actions { display: flex; gap: .2rem; }
+.file-del { font-size: 1.2rem; line-height: 1; width: 28px; justify-content: center; }
+.file-del:hover { color: var(--led-off) !important; background: #fdf0f0 !important; }
+
+.dropzone {
+    display: flex; flex-direction: column; align-items: center; gap: .2rem; text-align: center;
+    border: 1.5px dashed #c4ccd8; border-radius: var(--r-panel); padding: 1.1rem; cursor: pointer;
+    color: var(--muted); font-weight: 400; margin: 0;
+    transition: border-color .12s, background .12s;
+}
+.dropzone:hover, .dropzone.over { border-color: var(--cobalt); background: var(--cobalt-tint); }
+.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.dropzone .icon.up { transform: rotate(180deg); color: var(--cobalt); }
+.dropzone .dz-text strong { color: var(--cobalt); }
+.dropzone .dz-hint { font-size: .8rem; }
+.upload-row { display: flex; gap: .5rem; margin-top: .6rem; }
+.upload-row[hidden] { display: none; }
+.upload-row input { flex: 1; }
+
+/* Nalepnice (štampa) */
+body.print-page { background: #e9ecf1; }
+.print-toolbar {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    background: var(--surface); border-bottom: 1px solid var(--line); padding: .75rem 1.25rem;
+}
+.pt-left { display: flex; align-items: center; gap: .9rem; margin-right: auto; }
+.pt-left .muted { display: block; font-size: .85rem; }
+.pt-form { display: flex; gap: .75rem; align-items: center; }
+.pt-form label { display: flex; align-items: center; gap: .4rem; margin: 0; font-weight: 500; }
+.pt-form select { width: auto; }
+.pt-form input[type=number] { width: 4.5rem; }
+.print-hint { text-align: center; color: var(--muted); font-size: .88rem; margin: .9rem 0; }
+.sheet { background: #fff; margin: 0 auto 1.25rem; box-shadow: 0 2px 12px rgba(23, 32, 51, .15); box-sizing: border-box; overflow: hidden; }
+.label {
+    box-sizing: border-box; display: flex; align-items: center; gap: 2.5mm;
+    padding: 3mm; overflow: hidden; color: #000;
+    outline: 1px dashed #d5dae2; outline-offset: -1px;
+}
+.label.empty { outline-color: #eef0f4; }
+.label .qr { flex: none; }
+.label .qr svg { width: 100%; height: 100%; display: block; }
+.label .qr svg path { fill: #000; }
+.label-text { min-width: 0; display: flex; flex-direction: column; gap: 1mm; }
+.label-code { font-family: var(--mono); font-weight: 500; font-size: 11pt; letter-spacing: .02em; line-height: 1.1; word-break: break-all; }
+.label-name { font-size: 7.5pt; line-height: 1.2; max-height: 3.6em; overflow: hidden; }
+.label-company { font-size: 6pt; color: #444; }
+
+@media print {
+    body.print-page { background: #fff; }
+    .print-toolbar, .print-hint { display: none !important; }
+    .sheet { margin: 0; box-shadow: none; page-break-after: always; break-after: page; }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+    .label, .label.empty { outline: none; }
+}
+.label-code.sm { font-size: 9pt; }
+.label-code.xs { font-size: 7.5pt; }
+.bulk-bar .bulk-sep { width: 1px; align-self: stretch; background: #3d4a68; margin: 0 .15rem; }
+.bulk-bar .bulk-alt { background: transparent; border-color: #3d4a68; }
+.bulk-bar .bulk-alt:hover { background: var(--ink-2); border-color: #6d82ef; }
+.callout {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    background: var(--cobalt-tint); border: 1px solid #cdd5f7; border-radius: var(--r-panel);
+    padding: .9rem 1.2rem; margin-bottom: 1.25rem;
+}
+.callout .muted { display: block; font-size: .9rem; }
+.bulk-rev-head { margin-bottom: 1rem; }
+.bulk-rev-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line-soft); padding-top: .9rem; }
+.tag-cell { white-space: normal !important; }
+.tag-cell .tag { margin: .1rem .2rem .1rem 0; }
+.panel.empty { text-align: center; color: var(--muted); padding: 2rem; }

@@ -15,6 +15,11 @@ Jednostavna evidencija IT sredstava: sredstva, zaposleni, reversi (PDF), istorij
 | Zaposleni | Ime, prezime, radno mesto, sektor, kontakt; pregled zaduženih sredstava i reversa. |
 | Šifarnici | Kategorije, lokacije, sektori. |
 | Istorija | Ko je, kada i šta promenio na kom sredstvu (i nakon brisanja sredstva). |
+| Tehnički podaci | OS, IP i MAC adresa, procesor, RAM, disk; pretraga i filter po OS-u. |
+| Servis i kvarovi | Zapisi servisa po sredstvu sa troškom; status „Na servisu" se postavlja i vraća automatski. |
+| Prilozi | Račun, garancija, fotografije... (PDF, slike, Word, Excel, ZIP, do 15 MB), čuvaju se van webroot-a. |
+| Nalepnice | Štampa nalepnica sa QR kodom (A4 arci ili traka 62 mm); QR otvara karticu sredstva. |
+| Grupni reversi | Reversi za opremu zaduženu bez reversa (npr. posle uvoza), zbirni PDF za štampu. |
 | Korisnici | Lokalni nalozi; samo editor upravlja korisnicima. Svako može da promeni svoju lozinku. |
 
 ## Instalacija
@@ -80,6 +85,35 @@ Aplikacija je na adresi **http://wwwsrv:83** (ili `http://<IP wwwsrv-a>:83`).
 | Restart | `sudo docker-compose restart` |
 | Zaustavljanje | `sudo docker-compose down` |
 | Backup baze (na mysqlsrv) | `mysqldump -u root -p it_inventory > it_inventory_$(date +%F).sql` |
+
+## Automatski backup
+
+Skripta `docker/backup.sh` pravi dnevni backup baze (`mysqldump`) i priloga u `/var/backups/it-inventory`
+i briše backup-e starije od 30 dana. Na wwwsrv-u, jednom:
+
+```bash
+echo '15 2 * * * root /opt/it-inventory/docker/backup.sh >> /var/log/it-inventory-backup.log 2>&1' | sudo tee /etc/cron.d/it-inventory-backup
+sudo /opt/it-inventory/docker/backup.sh      # probno pokretanje
+```
+
+Povraćaj baze: `gunzip -c baza_DATUM.sql.gz | mysql -h 192.168.26.41 -u it_inventory -p it_inventory`
+Povraćaj priloga: `sudo docker exec -i it-inventory tar xzf - -C /var/www/html < prilozi_DATUM.tar.gz`
+
+Preporuka: folder `/var/backups/it-inventory` povremeno kopirati i na drugi server ili NAS.
+
+## Ažuriranje baze (migracije)
+
+Izmene šeme su u `config/schema/migrations`, po datumu. Svaku pokrenuti jednom, redom, **pre** `docker-compose up -d --build`:
+
+```bash
+mysql -h 192.168.26.41 -u it_inventory -p it_inventory < config/schema/migrations/<fajl>.sql
+```
+
+## Nalepnice i QR kod
+
+QR kod sadrži punu adresu kartice sredstva, npr. `http://wwwsrv:83/assets/view/15`. Adresa se uzima iz
+pregledača kojim se nalepnice štampaju; da bi uvek bila ista, postavite u `.env` npr.
+`APP_FULL_BASE_URL=http://192.168.26.42:83` (adresa koju telefoni na mreži mogu da otvore).
 
 ## Napomene
 

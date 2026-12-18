@@ -71,6 +71,11 @@ define('TMP', ROOT . DS . 'tmp' . DS);
 define('LOGS', ROOT . DS . 'logs' . DS);
 
 /*
+ * Prilozi uz sredstva (van webroot-a; preuzimaju se samo preko aplikacije, uz prijavu).
+ */
+define('UPLOADS', ROOT . DS . 'uploads' . DS);
+
+/*
  * Path to the cache files directory. It can be shared between hosts in a multi-server setup.
  */
 define('CACHE', TMP . 'cache' . DS);

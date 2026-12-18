@@ -13,6 +13,8 @@ class AssetLogsTable extends Table
         'obrisano' => 'Obrisano',
         'zaduzeno' => 'Zaduženo',
         'razduzeno' => 'Razduženo',
+        'servis' => 'Servis',
+        'prilog' => 'Prilog',
     ];
 
     public function initialize(array $config): void

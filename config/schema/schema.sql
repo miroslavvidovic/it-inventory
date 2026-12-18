@@ -68,6 +68,12 @@ CREATE TABLE assets (
     manufacturer VARCHAR(100) NULL,
     model VARCHAR(100) NULL,
     serial_number VARCHAR(100) NULL,
+    os VARCHAR(100) NULL,
+    ip_address VARCHAR(45) NULL,
+    mac_address VARCHAR(17) NULL,
+    cpu VARCHAR(150) NULL,
+    ram VARCHAR(50) NULL,
+    storage VARCHAR(100) NULL,
     purchase_date DATE NULL,
     purchase_price DECIMAL(12,2) NULL,
     warranty_until DATE NULL,
@@ -81,6 +87,9 @@ CREATE TABLE assets (
     UNIQUE KEY assets_inventory_number (inventory_number),
     KEY assets_title (title),
     KEY assets_serial (serial_number),
+    KEY assets_os (os),
+    KEY assets_ip (ip_address),
+    KEY assets_mac (mac_address),
     KEY assets_status (status),
     KEY assets_category (category_id),
     KEY assets_location (location_id),
@@ -141,6 +150,46 @@ CREATE TABLE reverse_items (
     KEY reverse_items_asset (asset_id),
     CONSTRAINT reverse_items_reverse_fk FOREIGN KEY (reverse_id) REFERENCES reverses (id) ON DELETE CASCADE,
     CONSTRAINT reverse_items_asset_fk FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Servis i kvarovi
+CREATE TABLE asset_services (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    asset_id INT UNSIGNED NOT NULL,
+    sent_date DATE NOT NULL,
+    returned_date DATE NULL,
+    problem VARCHAR(255) NOT NULL,
+    work_done TEXT NULL,
+    vendor VARCHAR(150) NULL,
+    cost DECIMAL(12,2) NULL,
+    user_id INT UNSIGNED NULL,
+    user_name VARCHAR(100) NOT NULL,
+    created DATETIME NOT NULL,
+    modified DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    KEY asset_services_asset (asset_id),
+    KEY asset_services_sent (sent_date),
+    CONSTRAINT asset_services_asset_fk FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE CASCADE,
+    CONSTRAINT asset_services_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Prilozi (fajlovi su na disku, u bazi je samo opis)
+CREATE TABLE asset_files (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    asset_id INT UNSIGNED NOT NULL,
+    original_name VARCHAR(255) NOT NULL,
+    stored_name VARCHAR(100) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    size INT UNSIGNED NOT NULL,
+    description VARCHAR(255) NULL,
+    user_id INT UNSIGNED NULL,
+    user_name VARCHAR(100) NOT NULL,
+    created DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY asset_files_stored (stored_name),
+    KEY asset_files_asset (asset_id),
+    CONSTRAINT asset_files_asset_fk FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE CASCADE,
+    CONSTRAINT asset_files_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Početni podaci (mogu se mijenjati u aplikaciji)

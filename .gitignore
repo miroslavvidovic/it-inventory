@@ -55,3 +55,7 @@ yarn-error.log
 composer.local.json
 composer.local.lock
 .env
+
+# prilozi uz sredstva
+/uploads/*
+!/uploads/.gitkeep

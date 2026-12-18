@@ -7,3 +7,4 @@ config/app_local.php
 composer.local.json
 composer.local.lock
 node_modules
+uploads/*

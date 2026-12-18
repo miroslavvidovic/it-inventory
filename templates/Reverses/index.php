@@ -21,6 +21,14 @@ $field = ['inputContainer' => '<div class="field">{{content}}</div>'];
     </div>
     <?php endif; ?>
 </div>
+<?php if ($canEdit && $uncovered > 0): ?>
+<div class="callout">
+    <div><strong><?= $uncovered ?> <?= $uncovered === 1 ? 'zaposleni ima' : 'zaposlenih ima' ?> zaduženu opremu bez reversa.</strong>
+        <span class="muted">Napravite reverse za sve odjednom i odštampajte ih u jednom PDF-u.</span></div>
+    <?= $this->Html->link('Napravi reverse', ['action' => 'bulk'], ['class' => 'btn']) ?>
+</div>
+<?php endif; ?>
+
 <?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'data-live' => true, 'valueSources' => ['query']]) ?>
 <?= $this->Form->control('q', ['label' => false, 'type' => 'search', 'placeholder' => 'Broj, zaposleni, sektor…', 'templates' => $field]) ?>
 <?= $this->Form->control('type', ['label' => false, 'options' => $types, 'empty' => 'Sve vrste', 'templates' => $field]) ?>

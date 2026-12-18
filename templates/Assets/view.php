@@ -22,6 +22,7 @@ $this->assign('title', $asset->inventory_number);
             <?php elseif ($asset->status !== 'otpisano'): ?>
                 <?= $this->Html->link($this->Ui->icon('arrow-in') . 'Zaduži', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'zaduzenje', 'asset_id' => $asset->id]], ['class' => 'btn btn-secondary', 'escape' => false]) ?>
             <?php endif; ?>
+            <?= $this->Html->link($this->Ui->icon('tag') . 'Nalepnica', ['action' => 'labels', '?' => ['ids' => [$asset->id]]], ['class' => 'btn btn-secondary', 'escape' => false, 'target' => '_blank']) ?>
             <?= $this->Html->link($this->Ui->icon('edit') . 'Izmeni', ['action' => 'edit', $asset->id], ['class' => 'btn', 'escape' => false]) ?>
         <?php endif; ?>
     </div>
@@ -68,6 +69,29 @@ $this->assign('title', $asset->inventory_number);
             </dl>
         </section>
 
+
+        <?php
+        $tech = array_filter([
+            'Operativni sistem' => h($asset->os),
+            'IP adresa' => $asset->ip_address ? '<span class="mono">' . h($asset->ip_address) . '</span>' : '',
+            'MAC adresa' => $asset->mac_address ? '<span class="mono">' . h($asset->mac_address) . '</span>' : '',
+            'Procesor' => h($asset->cpu),
+            'RAM' => h($asset->ram),
+            'Disk' => h($asset->storage),
+        ]);
+        ?>
+        <?php if ($tech): ?>
+        <section class="panel">
+            <header class="panel-head"><h2>Tehnički podaci</h2></header>
+            <dl class="details">
+                <?php foreach ($tech as $label => $value): ?><dt><?= h($label) ?></dt><dd><?= $value ?></dd><?php endforeach; ?>
+            </dl>
+        </section>
+        <?php endif; ?>
+
+        <?= $this->element('asset_services', ['asset' => $asset]) ?>
+        <?= $this->element('asset_files', ['asset' => $asset]) ?>
+
         <section class="panel">
             <header class="panel-head"><h2>Reversi</h2></header>
             <?php if ($reverses->isEmpty()): ?>
@@ -89,9 +113,9 @@ $this->assign('title', $asset->inventory_number);
         <section class="danger-zone">
             <div>
                 <strong>Brisanje sredstva</strong>
-                <p class="muted">Istorija i reversi ostaju sačuvani, ali se sredstvo uklanja iz evidencije.</p>
+                <p class="muted">Sredstvo se uklanja iz evidencije zajedno sa servisnim zapisima i prilozima. Istorija i reversi ostaju sačuvani.</p>
             </div>
-            <?= $this->Ui->deleteButton(['action' => 'delete', $asset->id], 'Trajno obrisati sredstvo ' . $asset->inventory_number . '?', 'Obriši sredstvo') ?>
+            <?= $this->Ui->deleteButton(['action' => 'delete', $asset->id], 'Trajno obrisati sredstvo ' . $asset->inventory_number . '? Brišu se i servisni zapisi i prilozi; istorija i reversi ostaju.', 'Obriši sredstvo') ?>
         </section>
         <?php endif; ?>
     </div>

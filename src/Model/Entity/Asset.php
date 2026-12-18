@@ -26,6 +26,12 @@ class Asset extends Entity
         'manufacturer' => true,
         'model' => true,
         'serial_number' => true,
+        'os' => true,
+        'ip_address' => true,
+        'mac_address' => true,
+        'cpu' => true,
+        'ram' => true,
+        'storage' => true,
         'purchase_date' => true,
         'purchase_price' => true,
         'warranty_until' => true,
@@ -82,5 +88,22 @@ class Asset extends Entity
     protected function _getStatusLabel(): string
     {
         return AssetsTable::STATUSES[$this->status] ?? (string)$this->status;
+    }
+
+    /**
+     * MAC adresa u obliku AA:BB:CC:DD:EE:FF (prihvata i crtice, tačke ili bez razmaka).
+     */
+    protected function _setMacAddress(?string $mac): ?string
+    {
+        $mac = trim((string)$mac);
+        if ($mac === '') {
+            return null;
+        }
+        $hex = strtoupper((string)preg_replace('/[^0-9A-Fa-f]/', '', $mac));
+        if (strlen($hex) === 12) {
+            return implode(':', str_split($hex, 2));
+        }
+
+        return $mac;
     }
 }

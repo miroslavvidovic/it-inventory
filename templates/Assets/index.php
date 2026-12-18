@@ -28,6 +28,7 @@ $plural = static function (int $n): string {
     <div class="actions">
         <?= $this->Html->link($this->Ui->icon('download') . 'Preuzmi CSV', ['action' => 'export', '?' => $activeFilters], ['class' => 'btn btn-secondary', 'title' => 'Trenutna lista, sa filterima, za Excel', 'escape' => false]) ?>
         <?php if ($canEdit): ?>
+            <?= $this->Html->link($this->Ui->icon('tag') . 'Nalepnice', ['action' => 'labels', '?' => $activeFilters], ['class' => 'btn btn-secondary', 'escape' => false, 'target' => '_blank', 'title' => 'Nalepnice sa QR kodom za sva sredstva iz trenutne pretrage']) ?>
             <?= $this->Html->link($this->Ui->icon('plus') . 'Dodaj sredstvo', ['action' => 'add'], ['class' => 'btn', 'escape' => false]) ?>
         <?php endif; ?>
     </div>
@@ -52,11 +53,12 @@ $plural = static function (int $n): string {
 </section>
 
 <?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'data-live' => true, 'valueSources' => ['query']]) ?>
-<?= $this->Form->control('q', ['label' => false, 'type' => 'search', 'placeholder' => 'Inv. broj, naziv, model, serijski broj, zaposleni…', 'templates' => $field]) ?>
+<?= $this->Form->control('q', ['label' => false, 'type' => 'search', 'placeholder' => 'Inv. broj, naziv, model, serijski, IP, zaposleni…', 'templates' => $field]) ?>
 <?= $this->Form->control('category_id', ['label' => false, 'options' => $categories, 'empty' => 'Sve kategorije', 'templates' => $field]) ?>
 <?= $this->Form->control('status', ['label' => false, 'options' => $statuses, 'empty' => 'Svi statusi', 'templates' => $field]) ?>
 <?= $this->Form->control('location_id', ['label' => false, 'options' => ['none' => '— bez lokacije —'] + $locations->toArray(), 'empty' => 'Sve lokacije', 'templates' => $field]) ?>
 <?= $this->Form->control('employee_id', ['label' => false, 'options' => ['none' => '— nezaduženo —'] + $employees->toArray(), 'empty' => 'Svi zaposleni', 'templates' => $field]) ?>
+<?php if ($oses): ?><?= $this->Form->control('os', ['label' => false, 'options' => ['none' => '— bez OS-a —'] + $oses, 'empty' => 'Svi OS', 'templates' => $field]) ?><?php endif; ?>
 <?= $this->Form->button('Traži') ?>
 <?= $this->Form->end() ?>
 
@@ -68,6 +70,7 @@ $chipLabels = [
     'status' => fn($v) => 'Status: ' . ($statuses[$v] ?? $v),
     'location_id' => fn($v) => 'Lokacija: ' . ($v === 'none' ? 'bez lokacije' : ($locations->toArray()[$v] ?? $v)),
     'employee_id' => fn($v) => 'Zadužen: ' . ($v === 'none' ? 'niko' : ($employees->toArray()[$v] ?? $v)),
+    'os' => fn($v) => 'OS: ' . ($v === 'none' ? 'nije unet' : $v),
 ];
 ?>
 <?php if ($activeFilters): ?>
@@ -158,6 +161,8 @@ $chipLabels = [
         <?php foreach ($categories as $k => $label): ?><option value="<?= h($k) ?>"><?= h($label) ?></option><?php endforeach; ?>
     </select>
     <button type="submit" id="bulk-apply">Primeni</button>
+    <span class="bulk-sep" aria-hidden="true"></span>
+    <button type="submit" class="bulk-alt" formaction="<?= $this->Url->build(['action' => 'labels']) ?>" formmethod="get" formtarget="_blank" formnovalidate data-noconfirm><?= $this->Ui->icon('tag') ?>Nalepnice</button>
     <button type="button" class="btn-link bulk-cancel" id="bulk-cancel">Poništi izbor</button>
 <?= $this->Form->end() ?>
 <script>
@@ -240,6 +245,7 @@ $chipLabels = [
     field.addEventListener('change', syncField);
     document.getElementById('bulk-cancel').addEventListener('click', function () { boxes().forEach(function (b) { b.checked = false; }); sync(); });
     form.addEventListener('submit', function (e) {
+        if (e.submitter && e.submitter.hasAttribute('data-noconfirm')) { return; }
         var c = n.textContent;
         var msg = field.value === 'delete'
             ? 'Trajno obrisati ' + c + ' sredstava? Istorija i reversi ostaju sačuvani.'

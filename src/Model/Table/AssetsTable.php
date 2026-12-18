@@ -37,6 +37,12 @@ class AssetsTable extends Table
         'manufacturer' => 'Proizvođač',
         'model' => 'Model',
         'serial_number' => 'Serijski broj',
+        'os' => 'Operativni sistem',
+        'ip_address' => 'IP adresa',
+        'mac_address' => 'MAC adresa',
+        'cpu' => 'Procesor',
+        'ram' => 'RAM',
+        'storage' => 'Disk',
         'purchase_date' => 'Datum nabavke',
         'purchase_price' => 'Nabavna cena',
         'warranty_until' => 'Garancija do',
@@ -56,6 +62,15 @@ class AssetsTable extends Table
         $this->belongsTo('Locations');
         $this->belongsTo('Employees');
         $this->hasMany('AssetLogs', ['sort' => ['AssetLogs.created' => 'DESC', 'AssetLogs.id' => 'DESC']]);
+        $this->hasMany('AssetServices', [
+            'dependent' => true,
+            'sort' => ['AssetServices.sent_date' => 'DESC', 'AssetServices.id' => 'DESC'],
+        ]);
+        $this->hasMany('AssetFiles', [
+            'dependent' => true,
+            'cascadeCallbacks' => true, // briše i fajlove sa diska
+            'sort' => ['AssetFiles.created' => 'DESC'],
+        ]);
     }
 
     public function validationDefault(Validator $validator): Validator
@@ -70,6 +85,12 @@ class AssetsTable extends Table
             ->scalar('manufacturer')->maxLength('manufacturer', 100)->allowEmptyString('manufacturer')
             ->scalar('model')->maxLength('model', 100)->allowEmptyString('model')
             ->scalar('serial_number')->maxLength('serial_number', 100)->allowEmptyString('serial_number')
+            ->scalar('os')->maxLength('os', 100)->allowEmptyString('os')
+            ->ip('ip_address', 'both', 'Neispravna IP adresa, npr. 192.168.26.50')->allowEmptyString('ip_address')
+            ->regex('mac_address', '/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/', 'Neispravna MAC adresa, npr. 00:1A:2B:3C:4D:5E')->allowEmptyString('mac_address')
+            ->scalar('cpu')->maxLength('cpu', 150)->allowEmptyString('cpu')
+            ->scalar('ram')->maxLength('ram', 50)->allowEmptyString('ram')
+            ->scalar('storage')->maxLength('storage', 100)->allowEmptyString('storage')
             ->date('purchase_date', ['ymd'], 'Neispravan datum.')->allowEmptyDate('purchase_date')
             ->decimal('purchase_price', null, 'Unesite iznos, npr. 1250.00')->allowEmptyString('purchase_price')
             ->greaterThanOrEqual('purchase_price', 0, 'Cena ne može biti negativna.')
@@ -93,7 +114,7 @@ class AssetsTable extends Table
     /**
      * Pretraga i filteri za listu sredstava.
      *
-     * @param array<string, mixed> $filters q, category_id, location_id, employee_id, status
+     * @param array<string, mixed> $filters q, category_id, location_id, employee_id, status, os
      */
     public function findFiltered(SelectQuery $query, array $filters = []): SelectQuery
     {
@@ -102,6 +123,9 @@ class AssetsTable extends Table
         // Svaka reč mora da se nađe u nekom od polja: "dell 3060" nalazi Dell OptiPlex 3060
         foreach (self::searchTerms((string)($filters['q'] ?? '')) as $term) {
             $query->where(['OR' => self::termConditions($term)]);
+        }
+        if (($filters['os'] ?? '') !== '') {
+            $query->where($filters['os'] === 'none' ? ['Assets.os IS' => null] : ['Assets.os' => $filters['os']]);
         }
         foreach (['category_id', 'location_id', 'employee_id', 'status'] as $field) {
             $value = $filters[$field] ?? '';
@@ -141,6 +165,10 @@ class AssetsTable extends Table
             'Assets.manufacturer LIKE' => $like,
             'Assets.model LIKE' => $like,
             'Assets.serial_number LIKE' => $like,
+            'Assets.os LIKE' => $like,
+            'Assets.ip_address LIKE' => $like,
+            'Assets.mac_address LIKE' => $like,
+            'Assets.cpu LIKE' => $like,
             'Assets.note LIKE' => $like,
             'Employees.first_name LIKE' => $like,
             'Employees.last_name LIKE' => $like,
@@ -203,7 +231,7 @@ class AssetsTable extends Table
      * @param array<string, array{0: string, 1: string}> $changes
      * @param mixed $user Prijavljeni korisnik (identity)
      */
-    protected function writeLog(Asset $asset, string $action, array $changes, mixed $user, ?int $assetId): void
+    public function writeLog(Asset $asset, string $action, array $changes, mixed $user, ?int $assetId): void
     {
         $log = $this->AssetLogs->newEntity([
             'asset_id' => $assetId,

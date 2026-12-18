@@ -42,7 +42,8 @@ class ReversesController extends AppController
             $query->where(['Reverses.type' => $filters['type']]);
         }
         $reverses = $this->paginate($query);
-        $this->set(compact('reverses', 'filters'));
+        $uncovered = $this->currentUser()['role'] === 'editor' ? count($this->uncoveredAssignments()) : 0;
+        $this->set(compact('reverses', 'filters', 'uncovered'));
         $this->set('types', ReversesTable::TYPES);
     }
 
@@ -124,30 +125,12 @@ class ReversesController extends AppController
             }
 
             $isAssign = $reverse->type === 'zaduzenje';
-            $items = [];
             foreach ($assets as $asset) {
                 if (!$isAssign && (int)$asset->employee_id !== (int)$employee->id) {
                     throw new \RuntimeException('Sredstvo ' . $asset->inventory_number . ' nije zaduženo na ' . $employee->full_name . '.');
                 }
-                $items[] = $this->Reverses->ReverseItems->newEntity([
-                    'asset_id' => $asset->id,
-                    'inventory_number' => $asset->inventory_number,
-                    'description' => mb_substr(
-                        trim(trim(($asset->category?->name ?? '') . ' ' . $asset->hardware) . ($asset->title ? ', ' . $asset->title : ''), ', '),
-                        0,
-                        255,
-                    ) ?: $asset->inventory_number,
-                    'serial_number' => $asset->serial_number,
-                ]);
             }
-
-            $reverse->set('number', $this->Reverses->nextNumber($reverse->issue_date));
-            $reverse->set('employee_name', $employee->full_name);
-            $reverse->set('employee_position', $employee->position);
-            $reverse->set('sector_name', $employee->sector?->name);
-            $reverse->set('user_id', $user->getIdentifier());
-            $reverse->set('issued_by', (string)($user['full_name'] ?? $user['username']));
-            $reverse->set('reverse_items', $items);
+            $this->fillReverse($reverse, $employee, $assets, $user);
             $this->Reverses->saveOrFail($reverse, ['atomic' => false]);
 
             // Ažuriranje sredstava + upis u istoriju
@@ -164,6 +147,164 @@ class ReversesController extends AppController
 
             return $reverse;
         });
+    }
+
+    /**
+     * Popunjava revers podacima o zaposlenom i sredstvima (kopija u trenutku izdavanja).
+     *
+     * @param iterable<\App\Model\Entity\Asset> $assets
+     */
+    protected function fillReverse($reverse, $employee, iterable $assets, mixed $user): void
+    {
+        $items = [];
+        foreach ($assets as $asset) {
+            $items[] = $this->Reverses->ReverseItems->newEntity([
+                'asset_id' => $asset->id,
+                'inventory_number' => $asset->inventory_number,
+                'description' => mb_substr(
+                    trim(trim(($asset->category?->name ?? '') . ' ' . $asset->hardware) . ($asset->title ? ', ' . $asset->title : ''), ', '),
+                    0,
+                    255,
+                ) ?: $asset->inventory_number,
+                'serial_number' => $asset->serial_number,
+            ]);
+        }
+        $reverse->set('number', $this->Reverses->nextNumber($reverse->issue_date));
+        $reverse->set('employee_name', $employee->full_name);
+        $reverse->set('employee_position', $employee->position);
+        $reverse->set('sector_name', $employee->sector?->name);
+        $reverse->set('user_id', $user->getIdentifier());
+        $reverse->set('issued_by', (string)($user['full_name'] ?? $user['username']));
+        $reverse->set('reverse_items', $items);
+    }
+
+    /**
+     * Zaduženja bez reversa: sredstva koja su na zaposlenom, a nemaju revers o zaduženju
+     * (npr. uvezena iz PDQ-a ili zadužena direktno u izmeni sredstva).
+     *
+     * @return array<int, array{employee: \App\Model\Entity\Employee, assets: list<\App\Model\Entity\Asset>}>
+     */
+    protected function uncoveredAssignments(?string $sectorId = null): array
+    {
+        $assets = $this->fetchTable('Assets')->find()
+            ->contain(['Categories', 'Employees' => ['Sectors']])
+            ->where(['Assets.employee_id IS NOT' => null])
+            ->orderBy(['Assets.inventory_number' => 'ASC']);
+        if ($sectorId === 'none') {
+            $assets->where(['Employees.sector_id IS' => null]);
+        } elseif ($sectorId) {
+            $assets->where(['Employees.sector_id' => $sectorId]);
+        }
+
+        // Poslednji revers za svako sredstvo
+        $latest = [];
+        $rows = $this->Reverses->ReverseItems->find()
+            ->select(['asset_id' => 'ReverseItems.asset_id', 'type' => 'Reverses.type', 'employee_id' => 'Reverses.employee_id'])
+            ->innerJoinWith('Reverses')
+            ->where(['ReverseItems.asset_id IS NOT' => null])
+            ->orderBy(['Reverses.issue_date' => 'ASC', 'Reverses.id' => 'ASC'])
+            ->disableHydration()
+            ->all();
+        foreach ($rows as $r) {
+            $latest[(int)$r['asset_id']] = $r;
+        }
+
+        $groups = [];
+        foreach ($assets as $asset) {
+            $last = $latest[(int)$asset->id] ?? null;
+            if ($last && $last['type'] === 'zaduzenje' && (int)$last['employee_id'] === (int)$asset->employee_id) {
+                continue;
+            }
+            $eid = (int)$asset->employee_id;
+            $groups[$eid] ??= ['employee' => $asset->employee, 'assets' => []];
+            $groups[$eid]['assets'][] = $asset;
+        }
+        uasort($groups, fn($a, $b) => strcmp(
+            $a['employee']->last_name . ' ' . $a['employee']->first_name,
+            $b['employee']->last_name . ' ' . $b['employee']->first_name,
+        ));
+
+        return $groups;
+    }
+
+    /**
+     * Grupno kreiranje reversa za zaduženja koja nemaju revers.
+     */
+    public function bulk()
+    {
+        $sectorId = (string)$this->request->getQuery('sector_id');
+
+        if ($this->request->is('post')) {
+            $employeeIds = array_map('intval', (array)$this->request->getData('employee_ids'));
+            $date = (string)$this->request->getData('issue_date') ?: Date::now()->format('Y-m-d');
+            $note = trim((string)$this->request->getData('note'));
+            $groups = array_intersect_key($this->uncoveredAssignments(), array_flip($employeeIds));
+            if (!$groups) {
+                $this->Flash->error('Niste izabrali nijednog zaposlenog.');
+
+                return $this->redirect(['action' => 'bulk', '?' => array_filter(['sector_id' => $sectorId])]);
+            }
+            $user = $this->currentUser();
+            $created = $this->Reverses->getConnection()->transactional(function () use ($groups, $date, $note, $user) {
+                $ids = [];
+                foreach ($groups as $group) {
+                    $reverse = $this->Reverses->newEntity([
+                        'type' => 'zaduzenje',
+                        'issue_date' => $date,
+                        'employee_id' => $group['employee']->id,
+                        'note' => $note !== '' ? $note : null,
+                    ]);
+                    $this->fillReverse($reverse, $group['employee'], $group['assets'], $user);
+                    $this->Reverses->saveOrFail($reverse, ['atomic' => false]);
+                    $ids[] = (int)$reverse->id;
+                }
+
+                return $ids;
+            });
+            $this->request->getSession()->write('BulkReverses', $created);
+            $this->Flash->success('Kreirano reversa: ' . count($created) . '.');
+
+            return $this->redirect(['action' => 'bulkDone']);
+        }
+
+        $groups = $this->uncoveredAssignments($sectorId !== '' ? $sectorId : null);
+        $sectors = $this->Reverses->Employees->Sectors->find('list')->orderBy(['name' => 'ASC'])->all();
+        $this->set(compact('groups', 'sectors', 'sectorId'));
+    }
+
+    /**
+     * Rezultat grupnog kreiranja: spisak i zbirni PDF.
+     */
+    public function bulkDone()
+    {
+        $ids = (array)$this->request->getSession()->read('BulkReverses');
+        $reverses = $ids
+            ? $this->Reverses->find()->contain(['ReverseItems'])->where(['Reverses.id IN' => $ids])->orderBy(['Reverses.number' => 'ASC'])->all()
+            : [];
+        $this->set(compact('reverses', 'ids'));
+    }
+
+    /**
+     * Više reversa u jednom PDF-u (svaki na svojoj strani), za štampu odjednom.
+     */
+    public function pdfBatch()
+    {
+        $ids = array_values(array_filter(array_map('intval', (array)$this->request->getQuery('ids'))));
+        if (!$ids) {
+            $ids = array_map('intval', (array)$this->request->getSession()->read('BulkReverses'));
+        }
+        $reverses = $this->Reverses->find()->contain(['ReverseItems'])
+            ->where(['Reverses.id IN' => $ids ?: [0]])
+            ->orderBy(['Reverses.employee_name' => 'ASC'])
+            ->all()
+            ->toList();
+        if (!$reverses) {
+            $this->Flash->error('Nema reversa za štampu.');
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        return $this->pdfResponse($reverses, 'reversi-' . Date::now()->format('Y-m-d') . '.pdf');
     }
 
     public function delete(?string $id = null)
@@ -186,14 +327,14 @@ class ReversesController extends AppController
     {
         $reverse = $this->Reverses->get($id, contain: ['ReverseItems']);
 
-        $view = new View($this->request);
-        $view->disableAutoLayout();
-        $view->set([
-            'reverse' => $reverse,
-            'company' => (string)Configure::read('Company.name', ''),
-        ]);
-        $html = $view->render('Reverses/pdf');
+        return $this->pdfResponse([$reverse], $reverse->number . '.pdf');
+    }
 
+    /**
+     * @param list<\App\Model\Entity\Reverse> $reverses
+     */
+    protected function pdfResponse(array $reverses, string $filename)
+    {
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
@@ -204,13 +345,22 @@ class ReversesController extends AppController
             'default_font' => 'dejavusans',
             'tempDir' => TMP . 'mpdf',
         ]);
-        $mpdf->SetTitle('Revers ' . $reverse->number);
-        $mpdf->WriteHTML($html);
-        $pdf = $mpdf->Output('', 'S');
+        $mpdf->SetTitle(count($reverses) === 1 ? 'Revers ' . $reverses[0]->number : 'Reversi');
+        $company = (string)Configure::read('Company.name', '');
+        foreach ($reverses as $i => $reverse) {
+            $view = new View($this->request);
+            $view->disableAutoLayout();
+            $view->set(['reverse' => $reverse, 'company' => $company]);
+            if ($i > 0) {
+                $mpdf->AddPage();
+            }
+            $mpdf->WriteHTML($view->render('Reverses/pdf'));
+        }
 
         return $this->response
             ->withType('pdf')
-            ->withStringBody($pdf)
-            ->withHeader('Content-Disposition', 'inline; filename="' . $reverse->number . '.pdf"');
+            ->withStringBody($mpdf->Output('', 'S'))
+            ->withHeader('Content-Disposition', 'inline; filename="' . $filename . '"');
     }
+
 }
