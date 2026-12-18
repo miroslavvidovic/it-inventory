@@ -101,7 +101,7 @@ $chipLabels = [
                 <?php if ($canEdit): ?><td class="check"><input type="checkbox" name="ids[]" value="<?= (int)$a->id ?>" form="bulk-form" aria-label="Izaberi <?= h($a->inventory_number) ?>"></td><?php endif; ?>
                 <td class="nowrap"><?= $this->Ui->tag($a->inventory_number, ['action' => 'view', $a->id]) ?></td>
                 <td><?= h($a->category?->name) ?></td>
-                <td class="name-cell"><?= h($a->name) ?></td>
+                <td class="name-cell"><?= ($a->manufacturer || $a->model) ? h($a->name) : '<span class="muted">—</span>' ?></td>
                 <td class="mono"><?= h($a->serial_number) ?></td>
                 <td><?= $this->Ui->status($a->status) ?></td>
                 <td class="nowrap"><?= $a->employee ? $this->Ui->avatar($a->employee->full_name, 'sm') . ' ' . $this->Html->link($a->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $a->employee->id]) : '' ?></td>

@@ -651,3 +651,5 @@ tbody tr.picked:hover { background: #e5eafc; }
 /* Lista sredstava: kompaktniji redovi */
 .assets-table td { white-space: nowrap; }
 .assets-table td.name-cell { white-space: normal; min-width: 220px; }
+.sidebar .quick-search { justify-content: flex-start; }
+.sidebar .quick-search kbd { position: static; right: auto; }
