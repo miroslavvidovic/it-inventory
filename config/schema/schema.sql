@@ -1,0 +1,148 @@
+-- IT inventory - šema baze (MySQL 5.7+ / MariaDB 10.3+)
+-- Pokretanje: mysql -h <host> -u it_inventory -p it_inventory < config/schema/schema.sql
+
+SET NAMES utf8mb4;
+
+CREATE TABLE users (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    role VARCHAR(10) NOT NULL DEFAULT 'viewer',
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created DATETIME NOT NULL,
+    modified DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY users_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE categories (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    created DATETIME NOT NULL,
+    modified DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY categories_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE locations (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    note VARCHAR(255) NULL,
+    created DATETIME NOT NULL,
+    modified DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY locations_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE sectors (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    created DATETIME NOT NULL,
+    modified DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY sectors_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE employees (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    position VARCHAR(100) NULL,
+    sector_id INT UNSIGNED NULL,
+    email VARCHAR(100) NULL,
+    phone VARCHAR(50) NULL,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created DATETIME NOT NULL,
+    modified DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    KEY employees_sector (sector_id),
+    CONSTRAINT employees_sector_fk FOREIGN KEY (sector_id) REFERENCES sectors (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE assets (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    inventory_number VARCHAR(50) NOT NULL,
+    category_id INT UNSIGNED NULL,
+    manufacturer VARCHAR(100) NULL,
+    model VARCHAR(100) NULL,
+    serial_number VARCHAR(100) NULL,
+    purchase_date DATE NULL,
+    purchase_price DECIMAL(12,2) NULL,
+    warranty_until DATE NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'na_skladistu',
+    location_id INT UNSIGNED NULL,
+    employee_id INT UNSIGNED NULL,
+    note TEXT NULL,
+    created DATETIME NOT NULL,
+    modified DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY assets_inventory_number (inventory_number),
+    KEY assets_serial (serial_number),
+    KEY assets_status (status),
+    KEY assets_category (category_id),
+    KEY assets_location (location_id),
+    KEY assets_employee (employee_id),
+    CONSTRAINT assets_category_fk FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL,
+    CONSTRAINT assets_location_fk FOREIGN KEY (location_id) REFERENCES locations (id) ON DELETE SET NULL,
+    CONSTRAINT assets_employee_fk FOREIGN KEY (employee_id) REFERENCES employees (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Historija: ostaje i kada se sredstvo obriše (asset_id postaje NULL, asset_label čuva naziv)
+CREATE TABLE asset_logs (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    asset_id INT UNSIGNED NULL,
+    asset_label VARCHAR(255) NOT NULL,
+    user_id INT UNSIGNED NULL,
+    user_name VARCHAR(100) NOT NULL,
+    action VARCHAR(20) NOT NULL,
+    changes TEXT NULL,
+    created DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    KEY asset_logs_asset (asset_id),
+    KEY asset_logs_created (created),
+    CONSTRAINT asset_logs_asset_fk FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE SET NULL,
+    CONSTRAINT asset_logs_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Reversi: podaci o zaposlenom i sredstvima se kopiraju, pa PDF ostaje isti i nakon izmjena/brisanja
+CREATE TABLE reverses (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    number VARCHAR(20) NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    issue_date DATE NOT NULL,
+    employee_id INT UNSIGNED NULL,
+    employee_name VARCHAR(100) NOT NULL,
+    employee_position VARCHAR(100) NULL,
+    sector_name VARCHAR(100) NULL,
+    user_id INT UNSIGNED NULL,
+    issued_by VARCHAR(100) NOT NULL,
+    note TEXT NULL,
+    created DATETIME NOT NULL,
+    modified DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY reverses_number (number),
+    KEY reverses_employee (employee_id),
+    CONSTRAINT reverses_employee_fk FOREIGN KEY (employee_id) REFERENCES employees (id) ON DELETE SET NULL,
+    CONSTRAINT reverses_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE reverse_items (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    reverse_id INT UNSIGNED NOT NULL,
+    asset_id INT UNSIGNED NULL,
+    inventory_number VARCHAR(50) NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    serial_number VARCHAR(100) NULL,
+    PRIMARY KEY (id),
+    KEY reverse_items_reverse (reverse_id),
+    KEY reverse_items_asset (asset_id),
+    CONSTRAINT reverse_items_reverse_fk FOREIGN KEY (reverse_id) REFERENCES reverses (id) ON DELETE CASCADE,
+    CONSTRAINT reverse_items_asset_fk FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Početni podaci (mogu se mijenjati u aplikaciji)
+INSERT INTO categories (name, created, modified) VALUES
+('Laptop', NOW(), NOW()), ('Desktop računar', NOW(), NOW()), ('Monitor', NOW(), NOW()),
+('Štampač', NOW(), NOW()), ('Mobilni telefon', NOW(), NOW()), ('Mrežna oprema', NOW(), NOW()),
+('Server', NOW(), NOW()), ('Ostalo', NOW(), NOW());

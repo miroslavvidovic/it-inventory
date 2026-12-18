@@ -1,0 +1,13 @@
+# Pokretanje:  docker-compose up -d --build
+# Aplikacija je dostupna na portu 83 servera.
+version: "3.7"
+
+services:
+  app:
+    build: .
+    image: it-inventory:latest
+    container_name: it-inventory
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "83:80"
