@@ -15,7 +15,8 @@ $groups = [
         'Employees' => ['Zaposleni', ['controller' => 'Employees', 'action' => 'index'], 'users'],
     ],
     'Šifarnici' => [
-        'Categories' => ['Kategorije', ['controller' => 'Categories', 'action' => 'index'], 'tag'],
+        'Categories' => ['Kategorije', ['controller' => 'Categories', 'action' => 'index'], 'grid'],
+        'Tags' => ['Tagovi', ['controller' => 'Tags', 'action' => 'index'], 'tag'],
         'Locations' => ['Lokacije', ['controller' => 'Locations', 'action' => 'index'], 'pin'],
         'Sectors' => ['Sektori', ['controller' => 'Sectors', 'action' => 'index'], 'building'],
     ],

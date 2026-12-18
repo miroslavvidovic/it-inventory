@@ -21,6 +21,24 @@ $this->assign('title', $isNew ? 'Novo sredstvo' : 'Izmena sredstva');
         <?= $this->Form->control('manufacturer', ['label' => 'Proizvođač', 'placeholder' => 'npr. Dell']) ?>
         <?= $this->Form->control('model', ['label' => 'Model', 'placeholder' => 'npr. Latitude 5440']) ?>
         <?= $this->Form->control('serial_number', ['label' => 'Serijski broj']) ?>
+        <?php
+        $selectedTagIds = array_map(fn($t) => (int)$t->id, (array)($asset->tags ?? []));
+        $tagData = [];
+        foreach ($allTags as $t) {
+            $tagData[] = ['id' => (int)$t->id, 'name' => $t->name, 'color' => $t->color];
+        }
+        ?>
+        <div class="full input tags-field">
+            <label for="tag-input">Tagovi</label>
+            <div class="tag-picker" data-tags="<?= h(json_encode($tagData, JSON_UNESCAPED_UNICODE)) ?>">
+                <select name="tags[_ids][]" multiple class="tag-native" aria-label="Tagovi">
+                    <?php foreach ($allTags as $t): ?>
+                        <option value="<?= (int)$t->id ?>" <?= in_array((int)$t->id, $selectedTagIds, true) ? 'selected' : '' ?>><?= h($t->name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="help">Upišite naziv i pritisnite Enter. Ako tag ne postoji, napraviće se pri snimanju.</div>
+        </div>
         <div class="form-section">Status i zaduženje</div>
         <?= $this->Form->control('status', ['label' => 'Status', 'options' => $statuses]) ?>
         <?= $this->Form->control('location_id', ['label' => 'Lokacija', 'options' => $locations, 'empty' => '— bez lokacije —']) ?>

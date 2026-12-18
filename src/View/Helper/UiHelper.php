@@ -99,6 +99,7 @@ class UiHelper extends Helper
         'key' => 'M14 10a4 4 0 1 0-1.2 2.8L21 21 M17 17l2-2 M19 19l1.5-1.5',
         'alert' => 'M12 3 2 20h20z M12 10v4 M12 17h.01',
         'clock' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
+        'grid' => 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
     ];
 
     public function icon(string $name, string $class = 'icon'): string
@@ -171,5 +172,39 @@ class UiHelper extends Helper
         }
 
         return '<time datetime="' . h($time->format('c')) . '" title="' . $full . '">' . h($label) . '</time>';
+    }
+
+    /**
+     * Tag kao mala obojena oznaka; sa linkom na listu filtriranu po tom tagu ako je $link true.
+     */
+    public function tagChip(mixed $tag, bool $link = false): string
+    {
+        if (!$tag) {
+            return '';
+        }
+        $color = preg_replace('/[^a-z]/', '', (string)($tag->color ?? 'gray'));
+        $html = '<span class="tchip-dot" aria-hidden="true"></span>' . h($tag->name);
+        if ($link) {
+            return $this->Html->link($html, ['controller' => 'Assets', 'action' => 'index', '?' => ['tag_id' => $tag->id]], [
+                'class' => 'tchip tchip-' . $color,
+                'escape' => false,
+                'title' => 'Sva sredstva sa tagom „' . $tag->name . '"',
+            ]);
+        }
+
+        return '<span class="tchip tchip-' . $color . '">' . $html . '</span>';
+    }
+
+    /**
+     * @param iterable<mixed>|null $tags
+     */
+    public function tagList(?iterable $tags, bool $link = false): string
+    {
+        $out = '';
+        foreach ($tags ?? [] as $tag) {
+            $out .= $this->tagChip($tag, $link) . ' ';
+        }
+
+        return $out === '' ? '' : '<span class="tchips">' . trim($out) . '</span>';
     }
 }

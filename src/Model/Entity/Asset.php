@@ -39,6 +39,7 @@ class Asset extends Entity
         'location_id' => true,
         'employee_id' => true,
         'note' => true,
+        'tags' => true,
     ];
 
     protected array $_virtual = ['name', 'hardware', 'label', 'status_label'];

@@ -62,6 +62,10 @@ class AssetsTable extends Table
         $this->belongsTo('Locations');
         $this->belongsTo('Employees');
         $this->hasMany('AssetLogs', ['sort' => ['AssetLogs.created' => 'DESC', 'AssetLogs.id' => 'DESC']]);
+        $this->belongsToMany('Tags', [
+            'joinTable' => 'assets_tags',
+            'sort' => ['Tags.name' => 'ASC'],
+        ]);
         $this->hasMany('AssetServices', [
             'dependent' => true,
             'sort' => ['AssetServices.sent_date' => 'DESC', 'AssetServices.id' => 'DESC'],
@@ -114,11 +118,15 @@ class AssetsTable extends Table
     /**
      * Pretraga i filteri za listu sredstava.
      *
-     * @param array<string, mixed> $filters q, category_id, location_id, employee_id, status, os
+     * @param array<string, mixed> $filters q, category_id, location_id, employee_id, status, os, tag_id
      */
     public function findFiltered(SelectQuery $query, array $filters = []): SelectQuery
     {
-        $query->contain(['Categories', 'Locations', 'Employees']);
+        $query->contain(['Categories', 'Locations', 'Employees', 'Tags']);
+        if (($filters['tag_id'] ?? '') !== '') {
+            $query->where(['Assets.id IN' => $this->getConnection()->selectQuery('asset_id', 'assets_tags')
+                ->where(['tag_id' => (int)$filters['tag_id']])]);
+        }
 
         // Svaka reč mora da se nađe u nekom od polja: "dell 3060" nalazi Dell OptiPlex 3060
         foreach (self::searchTerms((string)($filters['q'] ?? '')) as $term) {
@@ -174,6 +182,9 @@ class AssetsTable extends Table
             'Employees.last_name LIKE' => $like,
             'Categories.name LIKE' => $like,
             'Locations.name LIKE' => $like,
+            'Assets.id IN' => \Cake\Datasource\ConnectionManager::get('default')->selectQuery('at.asset_id', ['at' => 'assets_tags'])
+                ->innerJoin(['t' => 'tags'], ['t.id = at.tag_id'])
+                ->where(['t.name LIKE' => $like]),
         ];
     }
 
@@ -195,6 +206,19 @@ class AssetsTable extends Table
                 if ($old !== $new) {
                     $changes[$label] = [$old, $new];
                 }
+            }
+        }
+        if (!$entity->isNew() && $entity->isDirty('tags')) {
+            $old = $this->Tags->find()
+                ->innerJoinWith('Assets', fn($q) => $q->where(['Assets.id' => $entity->get('id')]))
+                ->orderBy(['Tags.name' => 'ASC'])
+                ->all()
+                ->extract('name')
+                ->toList();
+            $new = array_map(fn($t) => $t->name, (array)$entity->get('tags'));
+            sort($new);
+            if ($old !== $new) {
+                $changes['Tagovi'] = [$old ? implode(', ', $old) : '—', $new ? implode(', ', $new) : '—'];
             }
         }
         $options['_changes'] = $changes;

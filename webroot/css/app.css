@@ -853,3 +853,54 @@ body.print-page { background: #e9ecf1; }
 .tag-cell { white-space: normal !important; }
 .tag-cell .tag { margin: .1rem .2rem .1rem 0; }
 .panel.empty { text-align: center; color: var(--muted); padding: 2rem; }
+
+/* =====================================================================
+ * Tagovi
+ * ===================================================================== */
+.tchips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .3rem; }
+.tchip {
+    --c: 220 9% 46%;
+    display: inline-flex; align-items: center; gap: .35rem;
+    font-size: .78rem; font-weight: 550; line-height: 1.5; white-space: nowrap;
+    padding: 0 .5rem; border-radius: 999px;
+    color: hsl(var(--c) / 1); background: hsl(var(--c) / .1); border: 1px solid hsl(var(--c) / .25);
+}
+a.tchip:hover { text-decoration: none; background: hsl(var(--c) / .18); color: hsl(var(--c) / 1); }
+.tchip-dot { width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--c) / 1); flex: none; }
+.tchip-gray { --c: 220 9% 40%; }
+.tchip-blue { --c: 228 67% 50%; }
+.tchip-teal { --c: 184 70% 30%; }
+.tchip-green { --c: 151 68% 32%; }
+.tchip-yellow { --c: 42 100% 31%; }
+.tchip-orange { --c: 24 85% 42%; }
+.tchip-red { --c: 0 64% 48%; }
+.tchip-purple { --c: 268 52% 50%; }
+.tchip em { font-style: normal; font-weight: 400; opacity: .75; }
+.tchip-x { background: none; border: 0; padding: 0 0 0 .1rem; margin-right: -.2rem; color: inherit; font-size: 1rem; line-height: 1; opacity: .7; }
+.tchip-x:hover { background: none; opacity: 1; color: inherit; border: 0; }
+
+/* Izbor tagova u formi */
+.tag-picker { position: relative; }
+.tp-box {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .35rem;
+    min-height: 42px; padding: .35rem .5rem; cursor: text;
+    border: 1px solid #cdd4de; border-radius: var(--r-control); background: #fff;
+}
+.tp-box:focus-within { border-color: var(--cobalt); box-shadow: 0 0 0 3px rgba(47, 75, 216, .16); }
+.tp-box .tchip { font-size: .85rem; padding: .1rem .55rem; }
+input.tp-input { border: 0 !important; box-shadow: none !important; padding: .2rem !important; flex: 1; min-width: 140px; width: auto; }
+.tp-list li .tchip { font-size: .85rem; }
+.tp-list li.tp-create { color: var(--cobalt-dark); }
+
+/* Izbor boje */
+.color-pick { border: 0; padding: 0; margin: 0 0 1rem; }
+.color-pick legend { font-weight: 550; font-size: .9rem; color: var(--ink); margin-bottom: .45rem; padding: 0; }
+.swatch { display: inline-grid; place-items: center; width: 34px; height: 34px; margin: 0 .3rem .3rem 0; border-radius: 50%; cursor: pointer; background: hsl(var(--c) / .12); border: 2px solid transparent; }
+.swatch .tchip-dot { width: 14px; height: 14px; }
+.swatch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.swatch:has(input:checked) { border-color: hsl(var(--c) / 1); }
+.swatch:has(input:focus-visible) { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tag-preview { margin-bottom: 1rem; color: var(--muted); font-size: .9rem; }
+.tag-preview .tchip { font-size: .85rem; margin-left: .4rem; }
+.name-view .tchips { align-self: stretch; }

@@ -41,7 +41,7 @@ class AssetsController extends AppController
     public function view(?string $id = null)
     {
         $asset = $this->Assets->get($id, contain: [
-            'Categories', 'Locations', 'Employees' => ['Sectors'], 'AssetLogs', 'AssetServices', 'AssetFiles',
+            'Categories', 'Locations', 'Employees' => ['Sectors'], 'AssetLogs', 'AssetServices', 'AssetFiles', 'Tags',
         ]);
         $reverses = $this->fetchTable('Reverses')->find()
             ->innerJoinWith('ReverseItems', fn($q) => $q->where(['ReverseItems.asset_id' => $asset->id]))
@@ -56,7 +56,7 @@ class AssetsController extends AppController
         $asset = $this->Assets->newEmptyEntity();
         $asset->status = 'na_skladistu';
         if ($this->request->is('post')) {
-            $asset = $this->Assets->patchEntity($asset, $this->request->getData());
+            $asset = $this->Assets->patchEntity($asset, $this->withTags($this->request->getData()), ['associated' => ['Tags']]);
             if ($this->Assets->save($asset, $this->logOptions())) {
                 $this->Flash->success('Sredstvo je dodato.');
                 if ($this->request->getData('save_and_new')) {
@@ -74,9 +74,9 @@ class AssetsController extends AppController
 
     public function edit(?string $id = null)
     {
-        $asset = $this->Assets->get($id);
+        $asset = $this->Assets->get($id, contain: ['Tags']);
         if ($this->request->is(['post', 'put', 'patch'])) {
-            $asset = $this->Assets->patchEntity($asset, $this->request->getData());
+            $asset = $this->Assets->patchEntity($asset, $this->withTags($this->request->getData()), ['associated' => ['Tags']]);
             if ($this->Assets->save($asset, $this->logOptions())) {
                 $this->Flash->success('Sredstvo je sačuvano.');
 
@@ -204,6 +204,35 @@ class AssetsController extends AppController
             return $this->redirect($back);
         }
 
+        if ($field === 'tag_add' || $field === 'tag_remove') {
+            $tags = $this->Assets->Tags;
+            $tag = $tags->find()->where(['Tags.id' => (int)$value])->first();
+            if ($tag === null) {
+                $this->Flash->error('Izaberite tag.');
+
+                return $this->redirect($back);
+            }
+            $this->Assets->getConnection()->transactional(function () use ($ids, $tag, $field, &$done) {
+                $assets = $this->Assets->find()->contain(['Tags'])->where(['Assets.id IN' => $ids])->all();
+                foreach ($assets as $asset) {
+                    $current = array_map(fn($t) => (int)$t->id, (array)$asset->tags);
+                    $has = in_array((int)$tag->id, $current, true);
+                    if ($field === 'tag_add' && $has || $field === 'tag_remove' && !$has) {
+                        continue;
+                    }
+                    $newIds = $field === 'tag_add'
+                        ? array_merge($current, [(int)$tag->id])
+                        : array_values(array_diff($current, [(int)$tag->id]));
+                    $asset = $this->Assets->patchEntity($asset, ['tags' => ['_ids' => $newIds]], ['fields' => ['tags'], 'associated' => ['Tags']]);
+                    $this->Assets->saveOrFail($asset, $this->logOptions(['atomic' => false]));
+                    $done++;
+                }
+            });
+            $this->Flash->success(($field === 'tag_add' ? 'Tag „' . $tag->name . '" dodat na ' : 'Tag „' . $tag->name . '" uklonjen sa ') . $done . ' sredstava.');
+
+            return $this->redirect($back);
+        }
+
         if (!in_array($field, ['status', 'location_id', 'category_id'], true)) {
             $this->Flash->error('Izaberite šta menjate.');
 
@@ -244,7 +273,7 @@ class AssetsController extends AppController
         fwrite($out, "\xEF\xBB\xBF"); // BOM, da Excel prepozna UTF-8 (č, ć, ž, š, đ)
         $header = [
             'Inventarni broj', 'Naziv', 'Kategorija', 'Proizvođač', 'Model', 'Serijski broj',
-            'Operativni sistem', 'IP adresa', 'MAC adresa', 'Procesor', 'RAM', 'Disk', 'Status',
+            'Operativni sistem', 'IP adresa', 'MAC adresa', 'Procesor', 'RAM', 'Disk', 'Tagovi', 'Status',
             'Lokacija', 'Zadužen', 'Datum nabavke', 'Nabavna cena', 'Garancija do', 'Napomena',
         ];
         fputcsv($out, $header, ';', '"', '');
@@ -262,6 +291,7 @@ class AssetsController extends AppController
                 $a->cpu,
                 $a->ram,
                 $a->storage,
+                implode(', ', array_map(fn($t) => $t->name, (array)$a->tags)),
                 $a->status_label,
                 $a->location?->name,
                 $a->employee?->full_name,
@@ -285,12 +315,31 @@ class AssetsController extends AppController
     }
 
     /**
+     * Tagovi iz forme: postojeći (tags[_ids][]) + novi upisani nazivi (new_tags[]), koji se odmah prave.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    protected function withTags(array $data): array
+    {
+        $ids = array_map('intval', array_filter((array)($data['tags']['_ids'] ?? [])));
+        $new = array_filter(array_map('strval', (array)($data['new_tags'] ?? [])));
+        if ($new) {
+            $ids = array_merge($ids, $this->Assets->Tags->getTarget()->idsForNames($new));
+        }
+        unset($data['new_tags']);
+        $data['tags'] = ['_ids' => array_values(array_unique($ids))];
+
+        return $data;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function filters(): array
     {
         $filters = [];
-        foreach (['q', 'category_id', 'location_id', 'employee_id', 'status', 'os'] as $key) {
+        foreach (['q', 'category_id', 'location_id', 'employee_id', 'status', 'os', 'tag_id'] as $key) {
             $filters[$key] = trim((string)$this->request->getQuery($key));
         }
 
@@ -316,5 +365,6 @@ class AssetsController extends AppController
             $oses[$row['os']] = $row['os'] . ' (' . $row['cnt'] . ')';
         }
         $this->set('oses', $oses);
+        $this->set('allTags', $this->Assets->Tags->find()->orderBy(['Tags.name' => 'ASC'])->all());
     }
 }

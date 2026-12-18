@@ -14,6 +14,7 @@ $this->assign('title', $asset->inventory_number);
         <h1 class="asset-label"><span class="code"><?= h($asset->inventory_number) ?></span><span class="bars" aria-hidden="true"></span></h1>
         <div class="title"><?= h($asset->name ?: 'Bez naziva') ?></div>
         <?php if ($asset->title && $asset->hardware): ?><div class="muted"><?= h($asset->hardware) ?></div><?php endif; ?>
+        <?php if ($asset->tags): ?><div><?= $this->Ui->tagList($asset->tags, true) ?></div><?php endif; ?>
     </div>
     <div class="actions">
         <?php if ($canEdit): ?>

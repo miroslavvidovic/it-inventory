@@ -58,6 +58,7 @@ $plural = static function (int $n): string {
 <?= $this->Form->control('status', ['label' => false, 'options' => $statuses, 'empty' => 'Svi statusi', 'templates' => $field]) ?>
 <?= $this->Form->control('location_id', ['label' => false, 'options' => ['none' => '— bez lokacije —'] + $locations->toArray(), 'empty' => 'Sve lokacije', 'templates' => $field]) ?>
 <?= $this->Form->control('employee_id', ['label' => false, 'options' => ['none' => '— nezaduženo —'] + $employees->toArray(), 'empty' => 'Svi zaposleni', 'templates' => $field]) ?>
+<?php if (!$allTags->isEmpty()): ?><?= $this->Form->control('tag_id', ['label' => false, 'options' => $allTags->combine('id', 'name')->toArray(), 'empty' => 'Svi tagovi', 'templates' => $field]) ?><?php endif; ?>
 <?php if ($oses): ?><?= $this->Form->control('os', ['label' => false, 'options' => ['none' => '— bez OS-a —'] + $oses, 'empty' => 'Svi OS', 'templates' => $field]) ?><?php endif; ?>
 <?= $this->Form->button('Traži') ?>
 <?= $this->Form->end() ?>
@@ -71,6 +72,7 @@ $chipLabels = [
     'location_id' => fn($v) => 'Lokacija: ' . ($v === 'none' ? 'bez lokacije' : ($locations->toArray()[$v] ?? $v)),
     'employee_id' => fn($v) => 'Zadužen: ' . ($v === 'none' ? 'niko' : ($employees->toArray()[$v] ?? $v)),
     'os' => fn($v) => 'OS: ' . ($v === 'none' ? 'nije unet' : $v),
+    'tag_id' => fn($v) => 'Tag: ' . ($allTags->combine('id', 'name')->toArray()[$v] ?? $v),
 ];
 ?>
 <?php if ($activeFilters): ?>
@@ -115,6 +117,7 @@ $chipLabels = [
                         <?php else: ?>
                             <span class="muted">—</span>
                         <?php endif; ?>
+                        <?= $this->Ui->tagList($a->tags, true) ?>
                         <?php if ($canEdit): ?>
                             <button type="button" class="rename-btn<?= $a->title ? '' : ' add' ?>" title="<?= $a->title ? 'Izmeni naziv' : 'Dodaj naziv' ?>"><?= $this->Ui->icon('edit') ?><span><?= $a->title ? '' : 'Dodaj naziv' ?></span></button>
                         <?php endif; ?>
@@ -147,6 +150,10 @@ $chipLabels = [
         <option value="status">Promeni status</option>
         <option value="location_id">Promeni lokaciju</option>
         <option value="category_id">Promeni kategoriju</option>
+        <?php if (!$allTags->isEmpty()): ?>
+        <option value="tag_add">Dodaj tag</option>
+        <option value="tag_remove">Ukloni tag</option>
+        <?php endif; ?>
         <option value="delete">Obriši</option>
     </select>
     <select name="value" data-for="status" aria-label="Novi status">
@@ -160,6 +167,11 @@ $chipLabels = [
         <option value="">— bez kategorije —</option>
         <?php foreach ($categories as $k => $label): ?><option value="<?= h($k) ?>"><?= h($label) ?></option><?php endforeach; ?>
     </select>
+    <?php foreach (['tag_add', 'tag_remove'] as $tf): ?>
+    <select name="value" data-for="<?= $tf ?>" aria-label="Tag" disabled hidden>
+        <?php foreach ($allTags as $t): ?><option value="<?= (int)$t->id ?>"><?= h($t->name) ?></option><?php endforeach; ?>
+    </select>
+    <?php endforeach; ?>
     <button type="submit" id="bulk-apply">Primeni</button>
     <span class="bulk-sep" aria-hidden="true"></span>
     <button type="submit" class="bulk-alt" formaction="<?= $this->Url->build(['action' => 'labels']) ?>" formmethod="get" formtarget="_blank" formnovalidate data-noconfirm><?= $this->Ui->icon('tag') ?>Nalepnice</button>
@@ -199,7 +211,8 @@ $chipLabels = [
                     var html = res.title
                         ? '<div class="name-title">' + esc(res.title) + '</div>' + (res.hardware ? '<div class="name-hw">' + esc(res.hardware) + '</div>' : '')
                         : (res.hardware ? '<div>' + esc(res.hardware) + '</div>' : '<span class="muted">—</span>');
-                    view.innerHTML = html + btn.outerHTML;
+                    var tagsEl = view.querySelector('.tchips');
+                    view.innerHTML = html + (tagsEl ? tagsEl.outerHTML : '') + btn.outerHTML;
                     var nb = view.querySelector('.rename-btn');
                     nb.querySelector('span').textContent = res.title ? '' : 'Dodaj naziv';
                     nb.classList.toggle('add', !res.title);

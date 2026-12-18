@@ -308,4 +308,91 @@
             b.disabled = true; b.textContent = 'Otpremanje…';
         });
     });
+
+    /* ---------- Tagovi u formi sredstva: čipovi + upis novih ---------- */
+    document.querySelectorAll('.tag-picker').forEach(function (picker) {
+        var select = picker.querySelector('select');
+        var all = [];
+        try { all = JSON.parse(picker.getAttribute('data-tags')) || []; } catch (e) { /* */ }
+        var byId = {};
+        all.forEach(function (t) { byId[t.id] = t; });
+        var chosen = [];       // {id|null, name, color}
+        Array.prototype.forEach.call(select.options, function (o) { if (o.selected) { chosen.push(byId[o.value]); } });
+        select.hidden = true;
+
+        var box = document.createElement('div');
+        box.className = 'tp-box';
+        var input = document.createElement('input');
+        input.type = 'text'; input.id = 'tag-input'; input.className = 'tp-input';
+        input.setAttribute('autocomplete', 'off'); input.maxLength = 50;
+        input.placeholder = 'Dodaj tag…';
+        var list = document.createElement('ul');
+        list.className = 'combo-list tp-list'; list.hidden = true;
+        picker.appendChild(box); picker.appendChild(list);
+        var hiddenNew = document.createElement('div');
+        picker.appendChild(hiddenNew);
+        var active = 0, shown = [];
+
+        function norm(s) { return String(s || '').trim().replace(/\s+/g, ' '); }
+        function has(name) { return chosen.some(function (c) { return c.name.toLowerCase() === name.toLowerCase(); }); }
+        function render() {
+            box.innerHTML = '';
+            chosen.forEach(function (t, i) {
+                var chip = document.createElement('span');
+                chip.className = 'tchip tchip-' + (t.color || 'gray') + (t.id ? '' : ' tchip-new');
+                chip.innerHTML = '<span class="tchip-dot"></span>' + esc(t.name) + (t.id ? '' : ' <em>novi</em>') +
+                    '<button type="button" class="tchip-x" aria-label="Ukloni ' + esc(t.name) + '">×</button>';
+                chip.querySelector('button').addEventListener('click', function () { chosen.splice(i, 1); render(); input.focus(); });
+                box.appendChild(chip);
+            });
+            box.appendChild(input);
+            Array.prototype.forEach.call(select.options, function (o) {
+                o.selected = chosen.some(function (c) { return c.id && String(c.id) === o.value; });
+            });
+            hiddenNew.innerHTML = chosen.filter(function (c) { return !c.id; }).map(function (c) {
+                return '<input type="hidden" name="new_tags[]" value="' + esc(c.name) + '">';
+            }).join('');
+        }
+        function suggest() {
+            var q = norm(input.value).toLowerCase();
+            shown = all.filter(function (t) { return !has(t.name) && (!q || t.name.toLowerCase().indexOf(q) !== -1); }).slice(0, 30);
+            var exact = all.some(function (t) { return t.name.toLowerCase() === q; });
+            var html = shown.map(function (t, i) {
+                return '<li data-i="' + i + '"><span class="tchip tchip-' + esc(t.color) + '"><span class="tchip-dot"></span>' + esc(t.name) + '</span></li>';
+            }).join('');
+            if (q && !exact && !has(q)) {
+                shown.push({ id: null, name: norm(input.value), color: 'gray' });
+                html += '<li data-i="' + (shown.length - 1) + '" class="tp-create">Novi tag: <strong>' + esc(norm(input.value)) + '</strong></li>';
+            }
+            list.innerHTML = html;
+            list.hidden = shown.length === 0;
+            active = 0; mark();
+        }
+        function mark() {
+            list.querySelectorAll('li[data-i]').forEach(function (li) { li.classList.toggle('on', +li.getAttribute('data-i') === active); });
+        }
+        function add(t) {
+            if (!t || has(t.name)) { return; }
+            chosen.push(t); input.value = ''; render(); suggest(); input.focus();
+        }
+        box.addEventListener('click', function (e) { if (e.target === box) { input.focus(); } });
+        input.addEventListener('focus', suggest);
+        input.addEventListener('input', suggest);
+        input.addEventListener('blur', function () { setTimeout(function () { list.hidden = true; }, 150); });
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                if (!list.hidden && shown[active]) { add(shown[active]); }
+                else if (norm(input.value)) { add({ id: null, name: norm(input.value), color: 'gray' }); }
+            } else if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, shown.length - 1); mark(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); mark(); }
+            else if (e.key === 'Backspace' && !input.value && chosen.length) { chosen.pop(); render(); }
+            else if (e.key === 'Escape') { list.hidden = true; }
+        });
+        list.addEventListener('mousedown', function (e) {
+            var li = e.target.closest('li[data-i]');
+            if (li) { e.preventDefault(); add(shown[+li.getAttribute('data-i')]); }
+        });
+        render();
+    });
 })();
