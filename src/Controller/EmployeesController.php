@@ -28,13 +28,14 @@ class EmployeesController extends AppController
             ->leftJoinWith('Assets')
             ->groupBy(['Employees.id', 'Sectors.id']);
 
-        if ($filters['q'] !== '') {
-            $like = '%' . $filters['q'] . '%';
+        foreach (\App\Model\Table\AssetsTable::searchTerms($filters['q']) as $term) {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
             $query->where(['OR' => [
                 'Employees.first_name LIKE' => $like,
                 'Employees.last_name LIKE' => $like,
                 'Employees.position LIKE' => $like,
                 'Employees.email LIKE' => $like,
+                'Sectors.name LIKE' => $like,
             ]]);
         }
         if ($filters['sector_id'] !== '') {

@@ -16,11 +16,11 @@ $this->assign('title', $isNew ? 'Novo sredstvo' : 'Izmena sredstva');
     <div class="form-grid">
         <div class="form-section">Identifikacija</div>
         <?= $this->Form->control('inventory_number', ['label' => 'Inventarni broj', 'autofocus' => $isNew]) ?>
+        <?= $this->Form->control('title', ['label' => 'Naziv', 'placeholder' => 'npr. Laptop direktora finansija, PC vaga Silosi']) ?>
         <?= $this->Form->control('category_id', ['label' => 'Kategorija', 'options' => $categories, 'empty' => '— izaberite —']) ?>
         <?= $this->Form->control('manufacturer', ['label' => 'Proizvođač', 'placeholder' => 'npr. Dell']) ?>
         <?= $this->Form->control('model', ['label' => 'Model', 'placeholder' => 'npr. Latitude 5440']) ?>
         <?= $this->Form->control('serial_number', ['label' => 'Serijski broj']) ?>
-        <div></div>
         <div class="form-section">Status i zaduženje</div>
         <?= $this->Form->control('status', ['label' => 'Status', 'options' => $statuses]) ?>
         <?= $this->Form->control('location_id', ['label' => 'Lokacija', 'options' => $locations, 'empty' => '— bez lokacije —']) ?>

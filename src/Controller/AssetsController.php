@@ -14,7 +14,7 @@ class AssetsController extends AppController
     protected array $paginate = [
         'limit' => 50,
         'sortableFields' => [
-            'Assets.inventory_number', 'Categories.name', 'Assets.manufacturer', 'Assets.model',
+            'Assets.inventory_number', 'Assets.title', 'Categories.name', 'Assets.manufacturer', 'Assets.model',
             'Assets.serial_number', 'Assets.status', 'Locations.name', 'Employees.last_name',
             'Assets.purchase_date', 'Assets.warranty_until',
         ],
@@ -101,6 +101,24 @@ class AssetsController extends AppController
     }
 
     /**
+     * Brza izmena naziva iz liste (AJAX). Vraća JSON sa novim nazivom.
+     */
+    public function rename(?string $id = null)
+    {
+        $this->request->allowMethod(['post']);
+        $asset = $this->Assets->get($id);
+        $asset = $this->Assets->patchEntity($asset, ['title' => trim((string)$this->request->getData('title'))], ['fields' => ['title']]);
+        $ok = (bool)$this->Assets->save($asset, $this->logOptions());
+
+        return $this->response->withType('json')->withStringBody((string)json_encode([
+            'ok' => $ok,
+            'title' => $asset->title,
+            'hardware' => $asset->hardware,
+            'error' => $ok ? null : implode(' ', \Cake\Utility\Hash::flatten($asset->getErrors())),
+        ], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
      * Grupna izmena izabranih sredstava: status, lokacija, kategorija ili brisanje.
      * Svaka izmena se upisuje u istoriju pojedinačnog sredstva.
      */
@@ -172,13 +190,14 @@ class AssetsController extends AppController
         $out = fopen('php://temp', 'r+');
         fwrite($out, "\xEF\xBB\xBF"); // BOM, da Excel prepozna UTF-8 (č, ć, ž, š, đ)
         $header = [
-            'Inventarni broj', 'Kategorija', 'Proizvođač', 'Model', 'Serijski broj', 'Status',
+            'Inventarni broj', 'Naziv', 'Kategorija', 'Proizvođač', 'Model', 'Serijski broj', 'Status',
             'Lokacija', 'Zadužen', 'Datum nabavke', 'Nabavna cena', 'Garancija do', 'Napomena',
         ];
         fputcsv($out, $header, ';', '"', '');
         foreach ($assets as $a) {
             fputcsv($out, [
                 $a->inventory_number,
+                $a->title,
                 $a->category?->name,
                 $a->manufacturer,
                 $a->model,

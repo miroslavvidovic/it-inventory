@@ -12,7 +12,8 @@ $this->assign('title', $asset->inventory_number);
 <div class="page-head">
     <div class="asset-head">
         <h1 class="asset-label"><span class="code"><?= h($asset->inventory_number) ?></span><span class="bars" aria-hidden="true"></span></h1>
-        <div class="title"><?= h($asset->name ?: ($asset->category?->name ?? 'Bez naziva')) ?></div>
+        <div class="title"><?= h($asset->name ?: 'Bez naziva') ?></div>
+        <?php if ($asset->title && $asset->hardware): ?><div class="muted"><?= h($asset->hardware) ?></div><?php endif; ?>
     </div>
     <div class="actions">
         <?php if ($canEdit): ?>
@@ -55,6 +56,7 @@ $this->assign('title', $asset->inventory_number);
         <section class="panel">
             <header class="panel-head"><h2>Podaci</h2></header>
             <dl class="details">
+                <dt>Naziv</dt><dd><?= h($asset->title) ?: '<span class="muted">nije unet</span>' ?></dd>
                 <dt>Kategorija</dt><dd><?= h($asset->category?->name) ?: '—' ?></dd>
                 <dt>Proizvođač</dt><dd><?= h($asset->manufacturer) ?: '—' ?></dd>
                 <dt>Model</dt><dd><?= h($asset->model) ?: '—' ?></dd>

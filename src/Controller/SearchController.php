@@ -18,16 +18,12 @@ class SearchController extends AppController
         if (mb_strlen($q) >= 2) {
             $like = '%' . $q . '%';
 
-            $assets = $this->fetchTable('Assets')->find()
-                ->contain(['Employees', 'Categories'])
-                ->where(['OR' => [
-                    'Assets.inventory_number LIKE' => $like,
-                    'Assets.serial_number LIKE' => $like,
-                    'Assets.model LIKE' => $like,
-                    'Assets.manufacturer LIKE' => $like,
-                    "CONCAT(Employees.first_name, ' ', Employees.last_name) LIKE" => $like,
-                    "CONCAT(Employees.last_name, ' ', Employees.first_name) LIKE" => $like,
-                ]])
+            $assetsQuery = $this->fetchTable('Assets')->find()
+                ->contain(['Employees', 'Categories', 'Locations']);
+            foreach (\App\Model\Table\AssetsTable::searchTerms($q) as $term) {
+                $assetsQuery->where(['OR' => \App\Model\Table\AssetsTable::termConditions($term)]);
+            }
+            $assets = $assetsQuery
                 ->orderBy(['Assets.inventory_number' => 'ASC'])
                 ->limit(8)
                 ->all();

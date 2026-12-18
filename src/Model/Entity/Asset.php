@@ -8,6 +8,9 @@ use Cake\ORM\Entity;
 
 /**
  * @property string $inventory_number
+ * @property string|null $title
+ * @property string $name
+ * @property string $hardware
  * @property string|null $manufacturer
  * @property string|null $model
  * @property string|null $serial_number
@@ -18,6 +21,7 @@ class Asset extends Entity
 {
     protected array $_accessible = [
         'inventory_number' => true,
+        'title' => true,
         'category_id' => true,
         'manufacturer' => true,
         'model' => true,
@@ -31,12 +35,29 @@ class Asset extends Entity
         'note' => true,
     ];
 
-    protected array $_virtual = ['name', 'label', 'status_label'];
+    protected array $_virtual = ['name', 'hardware', 'label', 'status_label'];
+
+    /**
+     * Naziv za prikaz: ručno uneti naziv, a ako ga nema, proizvođač + model.
+     */
+    protected function _getName(): string
+    {
+        $title = trim((string)$this->title);
+        if ($title !== '') {
+            return $title;
+        }
+        $hardware = $this->hardware;
+        if ($hardware === '' && $this->has('category')) {
+            $hardware = (string)$this->category?->name;
+        }
+
+        return $hardware;
+    }
 
     /**
      * Proizvođač + model, npr. "Dell Latitude 5440".
      */
-    protected function _getName(): string
+    protected function _getHardware(): string
     {
         $manufacturer = trim((string)$this->manufacturer);
         $model = trim((string)$this->model);
@@ -45,10 +66,6 @@ class Asset extends Entity
         } else {
             $name = trim($manufacturer . ' ' . $model);
         }
-        if ($name === '' && $this->has('category')) {
-            $name = (string)$this->category?->name;
-        }
-
         return $name;
     }
 

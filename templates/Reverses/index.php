@@ -21,12 +21,13 @@ $field = ['inputContainer' => '<div class="field">{{content}}</div>'];
     </div>
     <?php endif; ?>
 </div>
-<?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'valueSources' => ['query']]) ?>
+<?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'data-live' => true, 'valueSources' => ['query']]) ?>
 <?= $this->Form->control('q', ['label' => false, 'type' => 'search', 'placeholder' => 'Broj, zaposleni, sektor…', 'templates' => $field]) ?>
 <?= $this->Form->control('type', ['label' => false, 'options' => $types, 'empty' => 'Sve vrste', 'templates' => $field]) ?>
 <?= $this->Form->button('Traži') ?>
 <?= $this->Html->link('Poništi', ['action' => 'index'], ['class' => 'btn btn-secondary']) ?>
 <?= $this->Form->end() ?>
+<div data-live-results>
 <div class="table-wrap">
     <table>
         <thead><tr>
@@ -59,3 +60,4 @@ $field = ['inputContainer' => '<div class="field">{{content}}</div>'];
     </table>
 </div>
 <?= $this->element('paginator') ?>
+</div>

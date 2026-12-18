@@ -653,3 +653,26 @@ tbody tr.picked:hover { background: #e5eafc; }
 .assets-table td.name-cell { white-space: normal; min-width: 220px; }
 .sidebar .quick-search { justify-content: flex-start; }
 .sidebar .quick-search kbd { position: static; right: auto; }
+
+/* Naziv sredstva u listi */
+.name-title { font-weight: 550; color: var(--ink); }
+.name-hw { color: var(--muted); font-size: .85rem; }
+
+/* Brza pretraga: blago zatamnjenje dok stižu rezultati */
+[data-live-results] { transition: opacity .12s; }
+[data-live-results].loading { opacity: .55; }
+
+/* Brza izmena naziva u listi */
+.name-view { display: flex; flex-direction: column; align-items: flex-start; position: relative; padding-right: 1.6rem; }
+.rename-btn {
+    position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+    background: none; border: 0; padding: .2rem; color: var(--muted); border-radius: 5px;
+    opacity: 0; font-size: .82rem; font-weight: 500; gap: .25rem;
+}
+.rename-btn .icon { width: 15px; height: 15px; }
+.rename-btn span:empty { display: none; }
+tr:hover .rename-btn, .rename-btn:focus-visible { opacity: 1; }
+.rename-btn:hover { background: var(--cobalt-tint); color: var(--cobalt); }
+.rename-btn span { display: none; }
+.rename-input { padding: .35rem .5rem !important; font-size: .92rem; }
+td.saved { background: #ecf8f1; transition: background 1s; }

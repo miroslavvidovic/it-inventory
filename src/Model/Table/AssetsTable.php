@@ -32,6 +32,7 @@ class AssetsTable extends Table
      */
     public const LOG_FIELDS = [
         'inventory_number' => 'Inventarni broj',
+        'title' => 'Naziv',
         'category_id' => 'Kategorija',
         'manufacturer' => 'Proizvođač',
         'model' => 'Model',
@@ -64,6 +65,7 @@ class AssetsTable extends Table
             ->maxLength('inventory_number', 50)
             ->requirePresence('inventory_number', 'create')
             ->notEmptyString('inventory_number', 'Unesite inventarni broj.')
+            ->scalar('title')->maxLength('title', 150, 'Naziv može imati najviše 150 znakova.')->allowEmptyString('title')
             ->allowEmptyString('category_id')
             ->scalar('manufacturer')->maxLength('manufacturer', 100)->allowEmptyString('manufacturer')
             ->scalar('model')->maxLength('model', 100)->allowEmptyString('model')
@@ -97,18 +99,9 @@ class AssetsTable extends Table
     {
         $query->contain(['Categories', 'Locations', 'Employees']);
 
-        $q = trim((string)($filters['q'] ?? ''));
-        if ($q !== '') {
-            $like = '%' . $q . '%';
-            $query->where(['OR' => [
-                'Assets.inventory_number LIKE' => $like,
-                'Assets.manufacturer LIKE' => $like,
-                'Assets.model LIKE' => $like,
-                'Assets.serial_number LIKE' => $like,
-                'Assets.note LIKE' => $like,
-                'Employees.first_name LIKE' => $like,
-                'Employees.last_name LIKE' => $like,
-            ]]);
+        // Svaka reč mora da se nađe u nekom od polja: "dell 3060" nalazi Dell OptiPlex 3060
+        foreach (self::searchTerms((string)($filters['q'] ?? '')) as $term) {
+            $query->where(['OR' => self::termConditions($term)]);
         }
         foreach (['category_id', 'location_id', 'employee_id', 'status'] as $field) {
             $value = $filters[$field] ?? '';
@@ -123,6 +116,37 @@ class AssetsTable extends Table
         }
 
         return $query;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function searchTerms(string $q): array
+    {
+        $terms = preg_split('/\s+/u', trim($q)) ?: [];
+
+        return array_values(array_filter($terms, fn($t) => $t !== ''));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function termConditions(string $term): array
+    {
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
+
+        return [
+            'Assets.inventory_number LIKE' => $like,
+            'Assets.title LIKE' => $like,
+            'Assets.manufacturer LIKE' => $like,
+            'Assets.model LIKE' => $like,
+            'Assets.serial_number LIKE' => $like,
+            'Assets.note LIKE' => $like,
+            'Employees.first_name LIKE' => $like,
+            'Employees.last_name LIKE' => $like,
+            'Categories.name LIKE' => $like,
+            'Locations.name LIKE' => $like,
+        ];
     }
 
     // ---------------------------------------------------------------

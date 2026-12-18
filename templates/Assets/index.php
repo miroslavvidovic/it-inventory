@@ -51,8 +51,8 @@ $plural = static function (int $n): string {
     </div>
 </section>
 
-<?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'valueSources' => ['query']]) ?>
-<?= $this->Form->control('q', ['label' => false, 'type' => 'search', 'placeholder' => 'Inv. broj, model, serijski broj, zaposleni…', 'templates' => $field]) ?>
+<?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'data-live' => true, 'valueSources' => ['query']]) ?>
+<?= $this->Form->control('q', ['label' => false, 'type' => 'search', 'placeholder' => 'Inv. broj, naziv, model, serijski broj, zaposleni…', 'templates' => $field]) ?>
 <?= $this->Form->control('category_id', ['label' => false, 'options' => $categories, 'empty' => 'Sve kategorije', 'templates' => $field]) ?>
 <?= $this->Form->control('status', ['label' => false, 'options' => $statuses, 'empty' => 'Svi statusi', 'templates' => $field]) ?>
 <?= $this->Form->control('location_id', ['label' => false, 'options' => ['none' => '— bez lokacije —'] + $locations->toArray(), 'empty' => 'Sve lokacije', 'templates' => $field]) ?>
@@ -60,6 +60,7 @@ $plural = static function (int $n): string {
 <?= $this->Form->button('Traži') ?>
 <?= $this->Form->end() ?>
 
+<div data-live-results>
 <?php
 $chipLabels = [
     'q' => fn($v) => 'Pretraga: ' . $v,
@@ -88,7 +89,7 @@ $chipLabels = [
             <?php if ($canEdit): ?><th class="check"><input type="checkbox" id="check-all" aria-label="Izaberi sve na stranici"></th><?php endif; ?>
             <th><?= $this->Paginator->sort('Assets.inventory_number', 'Inv. broj') ?></th>
             <th><?= $this->Paginator->sort('Categories.name', 'Kategorija') ?></th>
-            <th><?= $this->Paginator->sort('Assets.manufacturer', 'Naziv') ?></th>
+            <th><?= $this->Paginator->sort('Assets.title', 'Naziv') ?></th>
             <th><?= $this->Paginator->sort('Assets.serial_number', 'Serijski broj') ?></th>
             <th><?= $this->Paginator->sort('Assets.status', 'Status') ?></th>
             <th><?= $this->Paginator->sort('Employees.last_name', 'Zadužen') ?></th>
@@ -101,7 +102,21 @@ $chipLabels = [
                 <?php if ($canEdit): ?><td class="check"><input type="checkbox" name="ids[]" value="<?= (int)$a->id ?>" form="bulk-form" aria-label="Izaberi <?= h($a->inventory_number) ?>"></td><?php endif; ?>
                 <td class="nowrap"><?= $this->Ui->tag($a->inventory_number, ['action' => 'view', $a->id]) ?></td>
                 <td><?= h($a->category?->name) ?></td>
-                <td class="name-cell"><?= ($a->manufacturer || $a->model) ? h($a->name) : '<span class="muted">—</span>' ?></td>
+                <td class="name-cell"<?php if ($canEdit): ?> data-rename="<?= $this->Url->build(['action' => 'rename', $a->id]) ?>" data-title="<?= h($a->title) ?>"<?php endif; ?>>
+                    <div class="name-view">
+                        <?php if ($a->title): ?>
+                            <div class="name-title"><?= h($a->title) ?></div>
+                            <?php if ($a->hardware): ?><div class="name-hw"><?= h($a->hardware) ?></div><?php endif; ?>
+                        <?php elseif ($a->hardware): ?>
+                            <div><?= h($a->hardware) ?></div>
+                        <?php else: ?>
+                            <span class="muted">—</span>
+                        <?php endif; ?>
+                        <?php if ($canEdit): ?>
+                            <button type="button" class="rename-btn<?= $a->title ? '' : ' add' ?>" title="<?= $a->title ? 'Izmeni naziv' : 'Dodaj naziv' ?>"><?= $this->Ui->icon('edit') ?><span><?= $a->title ? '' : 'Dodaj naziv' ?></span></button>
+                        <?php endif; ?>
+                    </div>
+                </td>
                 <td class="mono"><?= h($a->serial_number) ?></td>
                 <td><?= $this->Ui->status($a->status) ?></td>
                 <td class="nowrap"><?= $a->employee ? $this->Ui->avatar($a->employee->full_name, 'sm') . ' ' . $this->Html->link($a->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $a->employee->id]) : '' ?></td>
@@ -120,6 +135,7 @@ $chipLabels = [
     </table>
 </div>
 <?= $this->element('paginator') ?>
+</div>
 
 <?php if ($canEdit): ?>
 <?= $this->Form->create(null, ['url' => ['action' => 'bulk'], 'id' => 'bulk-form', 'class' => 'bulk-bar', 'hidden' => true]) ?>
@@ -146,19 +162,67 @@ $chipLabels = [
 <?= $this->Form->end() ?>
 <script>
 (function () {
+    /* Brza izmena naziva direktno u listi */
+    var csrf = (document.querySelector('#bulk-form input[name="_csrfToken"]') || {}).value;
+    function esc(t) { var d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.rename-btn');
+        if (!btn) { return; }
+        e.preventDefault();
+        var cell = btn.closest('td[data-rename]');
+        if (cell.querySelector('.rename-input')) { return; }
+        var view = cell.querySelector('.name-view');
+        var input = document.createElement('input');
+        input.type = 'text'; input.className = 'rename-input'; input.maxLength = 150;
+        input.value = cell.getAttribute('data-title') || '';
+        input.placeholder = 'Naziv, npr. Laptop direktora finansija';
+        view.hidden = true;
+        cell.appendChild(input);
+        input.focus(); input.select();
+        var done = false;
+        function finish(save) {
+            if (done) { return; }
+            done = true;
+            if (!save || input.value.trim() === (cell.getAttribute('data-title') || '')) { input.remove(); view.hidden = false; return; }
+            input.disabled = true;
+            var body = new URLSearchParams(); body.append('title', input.value.trim()); body.append('_csrfToken', csrf);
+            fetch(cell.getAttribute('data-rename'), { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf } })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res.ok) { throw new Error(res.error || 'Naziv nije sačuvan.'); }
+                    cell.setAttribute('data-title', res.title || '');
+                    var html = res.title
+                        ? '<div class="name-title">' + esc(res.title) + '</div>' + (res.hardware ? '<div class="name-hw">' + esc(res.hardware) + '</div>' : '')
+                        : (res.hardware ? '<div>' + esc(res.hardware) + '</div>' : '<span class="muted">—</span>');
+                    view.innerHTML = html + btn.outerHTML;
+                    var nb = view.querySelector('.rename-btn');
+                    nb.querySelector('span').textContent = res.title ? '' : 'Dodaj naziv';
+                    nb.classList.toggle('add', !res.title);
+                    nb.title = res.title ? 'Izmeni naziv' : 'Dodaj naziv';
+                    cell.classList.add('saved'); setTimeout(function () { cell.classList.remove('saved'); }, 1200);
+                })
+                .catch(function (err) { window.alert(err.message || 'Naziv nije sačuvan.'); })
+                .finally(function () { input.remove(); view.hidden = false; });
+        }
+        input.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+            else if (ev.key === 'Escape') { finish(false); }
+        });
+        input.addEventListener('blur', function () { finish(true); });
+    });
+
     var form = document.getElementById('bulk-form');
-    var boxes = Array.prototype.slice.call(document.querySelectorAll('input[name="ids[]"]'));
-    var all = document.getElementById('check-all');
     var n = document.getElementById('bulk-n');
     var field = document.getElementById('bulk-field');
     var apply = document.getElementById('bulk-apply');
+    function boxes() { return Array.prototype.slice.call(document.querySelectorAll('input[name="ids[]"]')); }
     function sync() {
-        var c = boxes.filter(function (b) { return b.checked; }).length;
+        var list = boxes(), all = document.getElementById('check-all');
+        var c = list.filter(function (b) { return b.checked; }).length;
         n.textContent = c;
         form.hidden = c === 0;
-        all.checked = c > 0 && c === boxes.length;
-        all.indeterminate = c > 0 && c < boxes.length;
-        boxes.forEach(function (b) { b.closest('tr').classList.toggle('picked', b.checked); });
+        if (all) { all.checked = c > 0 && c === list.length; all.indeterminate = c > 0 && c < list.length; }
+        list.forEach(function (b) { b.closest('tr').classList.toggle('picked', b.checked); });
     }
     function syncField() {
         form.querySelectorAll('select[data-for]').forEach(function (s) {
@@ -168,10 +232,13 @@ $chipLabels = [
         apply.textContent = field.value === 'delete' ? 'Obriši izabrano' : 'Primeni';
         apply.classList.toggle('danger', field.value === 'delete');
     }
-    boxes.forEach(function (b) { b.addEventListener('change', sync); });
-    all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); sync(); });
+    document.addEventListener('change', function (e) {
+        if (e.target.id === 'check-all') { boxes().forEach(function (b) { b.checked = e.target.checked; }); sync(); }
+        else if (e.target.name === 'ids[]') { sync(); }
+    });
+    document.addEventListener('live:updated', sync);
     field.addEventListener('change', syncField);
-    document.getElementById('bulk-cancel').addEventListener('click', function () { boxes.forEach(function (b) { b.checked = false; }); sync(); });
+    document.getElementById('bulk-cancel').addEventListener('click', function () { boxes().forEach(function (b) { b.checked = false; }); sync(); });
     form.addEventListener('submit', function (e) {
         var c = n.textContent;
         var msg = field.value === 'delete'

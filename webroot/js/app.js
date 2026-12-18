@@ -17,13 +17,79 @@
         return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || (el && el.isContentEditable);
     }
 
-    /* ---------- Klik na red otvara zapis ---------- */
-    document.querySelectorAll('tr[data-href]').forEach(function (row) {
-        row.addEventListener('click', function (e) {
-            if (e.target.closest('a, button, input, select, form, label')) { return; }
-            if (window.getSelection && String(window.getSelection())) { return; }
-            if (e.ctrlKey || e.metaKey) { window.open(row.getAttribute('data-href'), '_blank'); return; }
-            window.location = row.getAttribute('data-href');
+    /* ---------- Klik na red otvara zapis (delegirano, radi i posle osvežavanja liste) ---------- */
+    document.addEventListener('click', function (e) {
+        var row = e.target.closest('tr[data-href]');
+        if (!row || e.target.closest('a, button, input, select, form, label')) { return; }
+        if (window.getSelection && String(window.getSelection())) { return; }
+        if (e.ctrlKey || e.metaKey) { window.open(row.getAttribute('data-href'), '_blank'); return; }
+        window.location = row.getAttribute('data-href');
+    });
+
+    /* ---------- Brza pretraga u listama: rezultati se menjaju dok kucate ---------- */
+    document.querySelectorAll('form[data-live]').forEach(function (form) {
+        var region = document.querySelector('[data-live-results]');
+        if (!region) { return; }
+        form.querySelectorAll('[type=submit]').forEach(function (b) { b.hidden = true; });
+        var timer = null, seq = 0;
+        function url() {
+            var params = new URLSearchParams();
+            new FormData(form).forEach(function (v, k) { if (v !== '' && k.charAt(0) !== '_') { params.append(k, v); } });
+            var qs = params.toString();
+            return form.getAttribute('action').split('?')[0] + (qs ? '?' + qs : '');
+        }
+        function refresh() {
+            var target = url(), my = ++seq;
+            region.classList.add('loading');
+            fetch(target, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.text(); })
+                .then(function (html) {
+                    if (my !== seq) { return; }
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var fresh = doc.querySelector('[data-live-results]');
+                    if (fresh) { region.innerHTML = fresh.innerHTML; }
+                    ['.fleet-legend', '.page-head .actions'].forEach(function (sel) {
+                        var a = document.querySelector(sel), b = doc.querySelector(sel);
+                        if (a && b) { a.innerHTML = b.innerHTML; }
+                    });
+                    history.replaceState(null, '', target);
+                    region.classList.remove('loading');
+                    document.dispatchEvent(new CustomEvent('live:updated'));
+                })
+                .catch(function () { form.submit(); });
+        }
+        form.addEventListener('input', function (e) {
+            if (e.target.matches('input[type=search], input[type=text]:not(.combo-input)')) {
+                clearTimeout(timer); timer = setTimeout(refresh, 250);
+            }
+        });
+        form.addEventListener('change', function (e) {
+            if (e.target.tagName === 'SELECT') { clearTimeout(timer); refresh(); }
+        });
+        form.addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(timer); refresh(); });
+        // Linkovi za sortiranje, stranice i čipove filtera takođe bez ponovnog učitavanja
+        region.addEventListener('click', function (e) {
+            var a = e.target.closest('th a, .pagination a, .chips a');
+            if (!a || e.ctrlKey || e.metaKey) { return; }
+            e.preventDefault();
+            var u = new URL(a.href, window.location.href);
+            // uskladi polja forme sa linkom (npr. uklonjen filter)
+            form.querySelectorAll('input[name], select[name]').forEach(function (el) {
+                if (el.name.charAt(0) === '_') { return; }
+                el.value = u.searchParams.get(el.name) || '';
+                if (el.tagName === 'SELECT') { el.dispatchEvent(new Event('change')); }
+            });
+            var my = ++seq;
+            region.classList.add('loading');
+            fetch(u.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+                if (my !== seq) { return; }
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var fresh = doc.querySelector('[data-live-results]');
+                if (fresh) { region.innerHTML = fresh.innerHTML; }
+                history.replaceState(null, '', u.pathname + u.search);
+                region.classList.remove('loading');
+                document.dispatchEvent(new CustomEvent('live:updated'));
+            });
         });
     });
 
@@ -166,8 +232,10 @@
             input.value = o && o.value !== '' ? o.text : '';
         }
         function draw(filter) {
-            var f = (filter || '').toLowerCase().trim();
-            shown = opts.filter(function (o) { return !f || o.key.indexOf(f) !== -1; }).slice(0, 200);
+            var words = (filter || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+            shown = opts.filter(function (o) {
+                return words.every(function (w) { return o.key.indexOf(w) !== -1; });
+            }).slice(0, 200);
             list.innerHTML = shown.map(function (o, i) {
                 return '<li role="option" data-i="' + i + '" class="' + (o.value === select.value ? 'sel' : '') + (o.value === '' ? ' empty-opt' : '') + '">' + esc(o.text) + '</li>';
             }).join('') || '<li class="none">Nema rezultata</li>';

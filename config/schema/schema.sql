@@ -63,6 +63,7 @@ CREATE TABLE employees (
 CREATE TABLE assets (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     inventory_number VARCHAR(50) NOT NULL,
+    title VARCHAR(150) NULL,
     category_id INT UNSIGNED NULL,
     manufacturer VARCHAR(100) NULL,
     model VARCHAR(100) NULL,
@@ -78,6 +79,7 @@ CREATE TABLE assets (
     modified DATETIME NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY assets_inventory_number (inventory_number),
+    KEY assets_title (title),
     KEY assets_serial (serial_number),
     KEY assets_status (status),
     KEY assets_category (category_id),

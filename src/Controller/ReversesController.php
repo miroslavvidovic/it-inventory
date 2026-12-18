@@ -132,7 +132,11 @@ class ReversesController extends AppController
                 $items[] = $this->Reverses->ReverseItems->newEntity([
                     'asset_id' => $asset->id,
                     'inventory_number' => $asset->inventory_number,
-                    'description' => mb_substr(trim(($asset->category?->name ? $asset->category->name . ' ' : '') . $asset->name), 0, 255) ?: $asset->inventory_number,
+                    'description' => mb_substr(
+                        trim(trim(($asset->category?->name ?? '') . ' ' . $asset->hardware) . ($asset->title ? ', ' . $asset->title : ''), ', '),
+                        0,
+                        255,
+                    ) ?: $asset->inventory_number,
                     'serial_number' => $asset->serial_number,
                 ]);
             }

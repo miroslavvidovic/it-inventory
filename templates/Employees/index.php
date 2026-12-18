@@ -15,7 +15,7 @@ $this->assign('title', 'Zaposleni');
     <?php endif; ?>
 </div>
 
-<?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'valueSources' => ['query']]) ?>
+<?= $this->Form->create(null, ['type' => 'get', 'class' => 'filters', 'data-live' => true, 'valueSources' => ['query']]) ?>
 <?= $this->Form->control('q', ['label' => false, 'type' => 'search', 'placeholder' => 'Ime, prezime, radno mesto, e-mail…', 'templates' => ['inputContainer' => '<div class="field">{{content}}</div>']]) ?>
 <?= $this->Form->control('sector_id', ['label' => false, 'options' => $sectors, 'empty' => 'Svi sektori', 'templates' => ['inputContainer' => '<div class="field">{{content}}</div>']]) ?>
 <?= $this->Form->control('active', ['label' => false, 'options' => ['1' => 'Aktivni', '0' => 'Neaktivni'], 'empty' => 'Svi', 'value' => $filters['active'], 'templates' => ['inputContainer' => '<div class="field">{{content}}</div>']]) ?>
@@ -23,6 +23,7 @@ $this->assign('title', 'Zaposleni');
 <?= $this->Html->link('Poništi', ['action' => 'index'], ['class' => 'btn btn-secondary']) ?>
 <?= $this->Form->end() ?>
 
+<div data-live-results>
 <div class="table-wrap">
     <table>
         <thead><tr>
@@ -53,3 +54,4 @@ $this->assign('title', 'Zaposleni');
     </table>
 </div>
 <?= $this->element('paginator') ?>
+</div>
