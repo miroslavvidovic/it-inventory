@@ -16,8 +16,8 @@ $field = ['inputContainer' => '<div class="field">{{content}}</div>'];
     </div>
     <?php if ($canEdit): ?>
     <div class="actions">
-        <?= $this->Html->link('+ Zaduženje', ['action' => 'add', '?' => ['type' => 'zaduzenje']], ['class' => 'btn']) ?>
-        <?= $this->Html->link('+ Razduženje', ['action' => 'add', '?' => ['type' => 'razduzenje']], ['class' => 'btn btn-secondary']) ?>
+        <?= $this->Html->link($this->Ui->icon('arrow-out') . 'Razduženje', ['action' => 'add', '?' => ['type' => 'razduzenje']], ['class' => 'btn btn-secondary', 'escape' => false]) ?>
+        <?= $this->Html->link($this->Ui->icon('arrow-in') . 'Zaduženje', ['action' => 'add', '?' => ['type' => 'zaduzenje']], ['class' => 'btn', 'escape' => false]) ?>
     </div>
     <?php endif; ?>
 </div>
@@ -41,15 +41,15 @@ $field = ['inputContainer' => '<div class="field">{{content}}</div>'];
         </tr></thead>
         <tbody>
         <?php foreach ($reverses as $r): ?>
-            <tr>
-                <td class="nowrap"><?= $this->Html->link($r->number, ['action' => 'view', $r->id]) ?></td>
+            <tr data-href="<?= $this->Url->build(['action' => 'view', $r->id]) ?>">
+                <td class="nowrap"><?= $this->Html->link($r->number, ['action' => 'view', $r->id], ['class' => 'mono']) ?></td>
                 <td class="nowrap"><?= $this->Ui->date($r->issue_date) ?></td>
                 <td><?= $this->Ui->reverseType($r->type) ?></td>
-                <td><?= $r->employee_id ? $this->Html->link($r->employee_name, ['controller' => 'Employees', 'action' => 'view', $r->employee_id]) : h($r->employee_name) ?></td>
+                <td class="nowrap"><?= $this->Ui->avatar($r->employee_name, 'sm') ?> <?= $r->employee_id ? $this->Html->link($r->employee_name, ['controller' => 'Employees', 'action' => 'view', $r->employee_id]) : h($r->employee_name) ?></td>
                 <td><?= h($r->sector_name) ?></td>
                 <td class="num"><?= count($r->reverse_items) ?></td>
                 <td><?= h($r->issued_by) ?></td>
-                <td class="row-actions"><?= $this->Html->link('PDF', ['action' => 'pdf', $r->id], ['target' => '_blank']) ?></td>
+                <td class="row-actions"><?= $this->Html->link($this->Ui->icon('printer'), ['action' => 'pdf', $r->id], ['target' => '_blank', 'escape' => false, 'title' => 'Otvori PDF', 'class' => 'icon-link']) ?></td>
             </tr>
         <?php endforeach; ?>
         <?php if ($reverses->count() === 0): ?>

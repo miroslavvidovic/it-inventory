@@ -12,7 +12,7 @@ $this->assign('title', $reverse->number);
         <div class="sub">Izdat <?= $this->Ui->date($reverse->issue_date) ?>, izdao <?= h($reverse->issued_by) ?></div>
     </div>
     <div class="actions">
-        <?= $this->Html->link('Otvori PDF', ['action' => 'pdf', $reverse->id], ['class' => 'btn', 'target' => '_blank']) ?>
+        <?= $this->Html->link($this->Ui->icon('printer') . 'Štampaj PDF', ['action' => 'pdf', $reverse->id], ['class' => 'btn', 'target' => '_blank', 'escape' => false]) ?>
         <?php if ($canEdit): ?>
             <?= $this->Ui->deleteButton(['action' => 'delete', $reverse->id], 'Obrisati revers ' . $reverse->number . '? Zaduženja na sredstvima se NE vraćaju automatski.') ?>
         <?php endif; ?>

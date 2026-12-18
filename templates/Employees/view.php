@@ -8,14 +8,14 @@ $this->assign('title', $employee->full_name);
 ?>
 <div class="page-head">
     <div>
-        <h1><?= h($employee->full_name) ?></h1>
+        <div class="person-head"><?= $this->Ui->avatar($employee->full_name, 'lg') ?><h1><?= h($employee->full_name) ?></h1></div>
         <div class="sub"><?= h(implode(', ', array_filter([$employee->position, $employee->sector?->name]))) ?><?= $employee->active ? '' : ' (neaktivan)' ?></div>
     </div>
     <div class="actions">
         <?php if ($canEdit): ?>
-            <?= $this->Html->link('Zaduženje (revers)', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'zaduzenje', 'employee_id' => $employee->id]], ['class' => 'btn']) ?>
+            <?= $this->Html->link($this->Ui->icon('arrow-in') . 'Zaduži opremu', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'zaduzenje', 'employee_id' => $employee->id]], ['class' => 'btn', 'escape' => false]) ?>
             <?php if ($employee->assets): ?>
-                <?= $this->Html->link('Razduženje (revers)', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'razduzenje', 'employee_id' => $employee->id]], ['class' => 'btn btn-secondary']) ?>
+                <?= $this->Html->link($this->Ui->icon('arrow-out') . 'Razduži opremu', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'razduzenje', 'employee_id' => $employee->id]], ['class' => 'btn btn-secondary', 'escape' => false]) ?>
             <?php endif; ?>
             <?= $this->Html->link('Izmeni', ['action' => 'edit', $employee->id], ['class' => 'btn btn-secondary']) ?>
             <?= $this->Ui->deleteButton(['action' => 'delete', $employee->id], 'Obrisati zaposlenog ' . $employee->full_name . '? Sredstva koja su na njemu ostaće bez zaduženja; reversi ostaju sačuvani.') ?>
@@ -36,7 +36,7 @@ $this->assign('title', $employee->full_name);
         <thead><tr><th>Inv. broj</th><th>Kategorija</th><th>Naziv</th><th>Serijski broj</th><th>Lokacija</th><th>Status</th></tr></thead>
         <tbody>
         <?php foreach ($employee->assets as $a): ?>
-            <tr>
+            <tr data-href="<?= $this->Url->build(['controller' => 'Assets', 'action' => 'view', $a->id]) ?>">
                 <td class="nowrap"><?= $this->Ui->tag($a->inventory_number, ['controller' => 'Assets', 'action' => 'view', $a->id]) ?></td>
                 <td><?= h($a->category?->name) ?></td>
                 <td><?= h($a->name) ?></td>

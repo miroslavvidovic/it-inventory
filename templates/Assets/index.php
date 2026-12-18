@@ -26,9 +26,9 @@ $plural = static function (int $n): string {
 <div class="page-head">
     <h1>IT sredstva</h1>
     <div class="actions">
-        <?= $this->Html->link('Preuzmi CSV', ['action' => 'export', '?' => $activeFilters], ['class' => 'btn btn-secondary', 'title' => 'Trenutna lista, sa filterima, za Excel']) ?>
+        <?= $this->Html->link($this->Ui->icon('download') . 'Preuzmi CSV', ['action' => 'export', '?' => $activeFilters], ['class' => 'btn btn-secondary', 'title' => 'Trenutna lista, sa filterima, za Excel', 'escape' => false]) ?>
         <?php if ($canEdit): ?>
-            <?= $this->Html->link('Dodaj sredstvo', ['action' => 'add'], ['class' => 'btn']) ?>
+            <?= $this->Html->link($this->Ui->icon('plus') . 'Dodaj sredstvo', ['action' => 'add'], ['class' => 'btn', 'escape' => false]) ?>
         <?php endif; ?>
     </div>
 </div>
@@ -75,15 +75,15 @@ $plural = static function (int $n): string {
         </tr></thead>
         <tbody>
         <?php foreach ($assets as $a): ?>
-            <tr>
+            <tr data-href="<?= $this->Url->build(['action' => 'view', $a->id]) ?>">
                 <td class="nowrap"><?= $this->Ui->tag($a->inventory_number, ['action' => 'view', $a->id]) ?></td>
                 <td><?= h($a->category?->name) ?></td>
                 <td><?= h(trim($a->manufacturer . ' ' . $a->model)) ?></td>
                 <td class="mono"><?= h($a->serial_number) ?></td>
                 <td><?= $this->Ui->status($a->status) ?></td>
-                <td><?= $a->employee ? $this->Html->link($a->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $a->employee->id]) : '' ?></td>
+                <td class="nowrap"><?= $a->employee ? $this->Ui->avatar($a->employee->full_name, 'sm') . ' ' . $this->Html->link($a->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $a->employee->id]) : '' ?></td>
                 <td><?= h($a->location?->name) ?></td>
-                <td class="nowrap"><?= $this->Ui->date($a->warranty_until) ?></td>
+                <td class="nowrap"><?= $this->Ui->warranty($a->warranty_until) ?></td>
             </tr>
         <?php endforeach; ?>
         <?php if ($assets->count() === 0): ?>

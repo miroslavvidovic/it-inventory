@@ -22,7 +22,7 @@ class UsersController extends AppController
         $this->viewBuilder()->setLayout('login');
         $result = $this->Authentication->getResult();
         if ($result && $result->isValid()) {
-            $target = $this->Authentication->getLoginRedirect() ?? ['controller' => 'Assets', 'action' => 'index'];
+            $target = $this->Authentication->getLoginRedirect() ?? '/';
 
             return $this->redirect($target);
         }

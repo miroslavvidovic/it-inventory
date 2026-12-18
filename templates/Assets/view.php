@@ -7,72 +7,95 @@
  */
 $this->assign('title', $asset->inventory_number);
 ?>
+<nav class="crumbs"><?= $this->Html->link('Sredstva', ['action' => 'index']) ?> <span aria-hidden="true">/</span> <?= h($asset->inventory_number) ?></nav>
+
 <div class="page-head">
     <div class="asset-head">
         <h1 class="asset-label"><span class="code"><?= h($asset->inventory_number) ?></span><span class="bars" aria-hidden="true"></span></h1>
-        <div class="title"><?= h($asset->name ?: ($asset->category?->name ?? '')) ?></div>
-        <div><?= $this->Ui->status($asset->status) ?><?php if ($asset->category && $asset->name !== $asset->category->name): ?> <span class="muted">&nbsp;&nbsp;<?= h($asset->category->name) ?></span><?php endif; ?></div>
+        <div class="title"><?= h($asset->name ?: ($asset->category?->name ?? 'Bez naziva')) ?></div>
     </div>
     <div class="actions">
         <?php if ($canEdit): ?>
             <?php if ($asset->employee_id): ?>
-                <?= $this->Html->link('Razduži (revers)', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'razduzenje', 'employee_id' => $asset->employee_id, 'asset_id' => $asset->id]], ['class' => 'btn btn-secondary']) ?>
+                <?= $this->Html->link($this->Ui->icon('arrow-out') . 'Razduži', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'razduzenje', 'employee_id' => $asset->employee_id, 'asset_id' => $asset->id]], ['class' => 'btn btn-secondary', 'escape' => false]) ?>
             <?php elseif ($asset->status !== 'otpisano'): ?>
-                <?= $this->Html->link('Zaduži (revers)', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'zaduzenje', 'asset_id' => $asset->id]], ['class' => 'btn btn-secondary']) ?>
+                <?= $this->Html->link($this->Ui->icon('arrow-in') . 'Zaduži', ['controller' => 'Reverses', 'action' => 'add', '?' => ['type' => 'zaduzenje', 'asset_id' => $asset->id]], ['class' => 'btn btn-secondary', 'escape' => false]) ?>
             <?php endif; ?>
-            <?= $this->Html->link('Izmeni', ['action' => 'edit', $asset->id], ['class' => 'btn']) ?>
-            <?= $this->Ui->deleteButton(['action' => 'delete', $asset->id], 'Trajno obrisati sredstvo ' . $asset->inventory_number . '? Istorija i reversi ostaju sačuvani.') ?>
+            <?= $this->Html->link($this->Ui->icon('edit') . 'Izmeni', ['action' => 'edit', $asset->id], ['class' => 'btn', 'escape' => false]) ?>
         <?php endif; ?>
     </div>
 </div>
 
-<div class="grid-2">
-    <div class="card">
-        <dl class="details">
-            <dt>Kategorija</dt><dd><?= h($asset->category?->name) ?: '—' ?></dd>
-            <dt>Proizvođač</dt><dd><?= h($asset->manufacturer) ?: '—' ?></dd>
-            <dt>Model</dt><dd><?= h($asset->model) ?: '—' ?></dd>
-            <dt>Serijski broj</dt><dd class="mono"><?= h($asset->serial_number) ?: '—' ?></dd>
-            <dt>Status</dt><dd><?= $this->Ui->status($asset->status) ?></dd>
-        </dl>
+<div class="facts">
+    <div class="fact">
+        <span class="fact-label">Status</span>
+        <span class="fact-value"><?= $this->Ui->status($asset->status) ?></span>
     </div>
-    <div class="card">
-        <dl class="details">
-            <dt>Zadužen</dt>
-            <dd><?= $asset->employee
-                ? $this->Html->link($asset->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $asset->employee->id])
-                    . ($asset->employee->sector ? '<br><span class="muted">' . h($asset->employee->sector->name) . '</span>' : '')
-                : '—' ?></dd>
-            <dt>Lokacija</dt><dd><?= h($asset->location?->name) ?: '—' ?></dd>
-            <dt>Datum nabavke</dt><dd><?= $this->Ui->date($asset->purchase_date) ?: '—' ?></dd>
-            <dt>Nabavna cena</dt><dd><?= $this->Ui->money($asset->purchase_price) ?: '—' ?></dd>
-            <dt>Garancija do</dt><dd><?= $this->Ui->date($asset->warranty_until) ?: '—' ?></dd>
-        </dl>
+    <div class="fact">
+        <span class="fact-label">Zadužen</span>
+        <span class="fact-value">
+            <?php if ($asset->employee): ?>
+                <?= $this->Ui->avatar($asset->employee->full_name, 'sm') ?>
+                <?= $this->Html->link($asset->employee->full_name, ['controller' => 'Employees', 'action' => 'view', $asset->employee->id]) ?>
+            <?php else: ?><span class="muted">Niko</span><?php endif; ?>
+        </span>
+    </div>
+    <div class="fact">
+        <span class="fact-label">Lokacija</span>
+        <span class="fact-value"><?= h($asset->location?->name) ?: '<span class="muted">—</span>' ?></span>
+    </div>
+    <div class="fact">
+        <span class="fact-label">Garancija do</span>
+        <span class="fact-value"><?= $this->Ui->warranty($asset->warranty_until) ?></span>
     </div>
 </div>
-<?php if ($asset->note): ?>
-<div class="card" style="margin-top:1rem"><strong>Napomena</strong><br><?= nl2br(h($asset->note)) ?></div>
-<?php endif; ?>
 
-<?php if (!$reverses->isEmpty()): ?>
-<h2>Reversi</h2>
-<div class="table-wrap">
-    <table>
-        <thead><tr><th>Broj</th><th>Datum</th><th>Vrsta</th><th>Zaposleni</th><th></th></tr></thead>
-        <tbody>
-        <?php foreach ($reverses as $r): ?>
-            <tr>
-                <td><?= $this->Html->link($r->number, ['controller' => 'Reverses', 'action' => 'view', $r->id]) ?></td>
-                <td><?= $this->Ui->date($r->issue_date) ?></td>
-                <td><?= $this->Ui->reverseType($r->type) ?></td>
-                <td><?= h($r->employee_name) ?></td>
-                <td class="row-actions"><?= $this->Html->link('PDF', ['controller' => 'Reverses', 'action' => 'pdf', $r->id], ['target' => '_blank']) ?></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
+<div class="detail-grid">
+    <div>
+        <section class="panel">
+            <header class="panel-head"><h2>Podaci</h2></header>
+            <dl class="details">
+                <dt>Kategorija</dt><dd><?= h($asset->category?->name) ?: '—' ?></dd>
+                <dt>Proizvođač</dt><dd><?= h($asset->manufacturer) ?: '—' ?></dd>
+                <dt>Model</dt><dd><?= h($asset->model) ?: '—' ?></dd>
+                <dt>Serijski broj</dt><dd class="mono"><?= h($asset->serial_number) ?: '—' ?></dd>
+                <dt>Sektor korisnika</dt><dd><?= h($asset->employee?->sector?->name) ?: '—' ?></dd>
+                <dt>Datum nabavke</dt><dd><?= $this->Ui->date($asset->purchase_date) ?: '—' ?></dd>
+                <dt>Nabavna cena</dt><dd><?= $this->Ui->money($asset->purchase_price) ?: '—' ?></dd>
+                <?php if ($asset->note): ?><dt>Napomena</dt><dd><?= nl2br(h($asset->note)) ?></dd><?php endif; ?>
+            </dl>
+        </section>
+
+        <section class="panel">
+            <header class="panel-head"><h2>Reversi</h2></header>
+            <?php if ($reverses->isEmpty()): ?>
+                <p class="muted">Sredstvo još nije bilo na reversu.</p>
+            <?php else: ?>
+            <ul class="item-list">
+                <?php foreach ($reverses as $r): ?>
+                <li>
+                    <?= $this->Html->link($r->number, ['controller' => 'Reverses', 'action' => 'view', $r->id], ['class' => 'mono']) ?>
+                    <span class="item-name"><?= $this->Ui->reverseType($r->type) ?> <?= h($r->employee_name) ?></span>
+                    <span class="item-meta"><?= $this->Ui->date($r->issue_date) ?> <?= $this->Html->link($this->Ui->icon('printer'), ['controller' => 'Reverses', 'action' => 'pdf', $r->id], ['escape' => false, 'target' => '_blank', 'title' => 'PDF', 'class' => 'icon-link']) ?></span>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php endif; ?>
+        </section>
+
+        <?php if ($canEdit): ?>
+        <section class="danger-zone">
+            <div>
+                <strong>Brisanje sredstva</strong>
+                <p class="muted">Istorija i reversi ostaju sačuvani, ali se sredstvo uklanja iz evidencije.</p>
+            </div>
+            <?= $this->Ui->deleteButton(['action' => 'delete', $asset->id], 'Trajno obrisati sredstvo ' . $asset->inventory_number . '?', 'Obriši sredstvo') ?>
+        </section>
+        <?php endif; ?>
+    </div>
+
+    <section class="panel">
+        <header class="panel-head"><h2>Istorija</h2></header>
+        <?= $this->element('timeline', ['logs' => $asset->asset_logs]) ?>
+    </section>
 </div>
-<?php endif; ?>
-
-<h2>Istorija</h2>
-<?= $this->element('log_table', ['logs' => $asset->asset_logs, 'showAsset' => false]) ?>

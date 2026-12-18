@@ -68,7 +68,7 @@ class Application extends BaseApplication implements
             ->add(new RequestAuthorizationMiddleware([
                 'unauthorizedHandler' => [
                     'className' => 'Authorization.CakeRedirect',
-                    'url' => ['controller' => 'Assets', 'action' => 'index'],
+                    'url' => '/',
                     'exceptions' => [ForbiddenException::class],
                     'queryParam' => null,
                 ],

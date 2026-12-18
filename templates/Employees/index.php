@@ -11,7 +11,7 @@ $this->assign('title', 'Zaposleni');
 <div class="page-head">
     <h1>Zaposleni</h1>
     <?php if ($canEdit): ?>
-    <div class="actions"><?= $this->Html->link('+ Novi zaposleni', ['action' => 'add'], ['class' => 'btn']) ?></div>
+    <div class="actions"><?= $this->Html->link($this->Ui->icon('plus') . 'Novi zaposleni', ['action' => 'add'], ['class' => 'btn', 'escape' => false]) ?></div>
     <?php endif; ?>
 </div>
 
@@ -34,8 +34,9 @@ $this->assign('title', 'Zaposleni');
         </tr></thead>
         <tbody>
         <?php foreach ($employees as $e): ?>
-            <tr>
-                <td>
+            <tr data-href="<?= $this->Url->build(['action' => 'view', $e->id]) ?>">
+                <td class="nowrap">
+                    <?= $this->Ui->avatar($e->full_name, 'sm') ?>
                     <?= $this->Html->link(h($e->last_name . ' ' . $e->first_name), ['action' => 'view', $e->id], ['escape' => false]) ?>
                     <?php if (!$e->active): ?> <span class="muted">(neaktivan)</span><?php endif; ?>
                 </td>

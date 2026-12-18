@@ -13,7 +13,7 @@ $this->assign('title', 'Korisnici');
         <div class="sub">Nalozi za prijavu u aplikaciju</div>
     </div>
     <div class="actions">
-        <?= $this->Html->link('+ Novi korisnik', ['action' => 'add'], ['class' => 'btn']) ?>
+        <?= $this->Html->link($this->Ui->icon('plus') . 'Novi korisnik', ['action' => 'add'], ['class' => 'btn', 'escape' => false]) ?>
     </div>
 </div>
 <div class="table-wrap">
@@ -22,7 +22,7 @@ $this->assign('title', 'Korisnici');
         <tbody>
         <?php foreach ($users as $user): ?>
             <tr>
-                <td><?= h($user->full_name) ?></td>
+                <td class="nowrap"><?= $this->Ui->avatar($user->full_name, 'sm') ?> <?= h($user->full_name) ?></td>
                 <td><?= h($user->username) ?></td>
                 <td><?= h($roles[$user->role] ?? $user->role) ?></td>
                 <td><?= $user->active ? 'Aktivan' : '<span class="muted">Neaktivan</span>' ?></td>

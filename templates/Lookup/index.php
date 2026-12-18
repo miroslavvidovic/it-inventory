@@ -14,7 +14,7 @@ $this->assign('title', $title);
     <h1><?= h($title) ?></h1>
     <?php if ($canEdit): ?>
     <div class="actions">
-        <?= $this->Html->link('+ Dodaj', ['action' => 'add'], ['class' => 'btn']) ?>
+        <?= $this->Html->link($this->Ui->icon('plus') . 'Dodaj', ['action' => 'add'], ['class' => 'btn', 'escape' => false]) ?>
     </div>
     <?php endif; ?>
 </div>
