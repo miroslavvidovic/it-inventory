@@ -15,6 +15,9 @@ $icons = [
     'obrisano' => 'alert',
     'zaduzeno' => 'arrow-in',
     'razduzeno' => 'arrow-out',
+    'servis' => 'alert',
+    'prilog' => 'file',
+    'toner' => 'printer',
 ];
 $count = 0;
 ?>

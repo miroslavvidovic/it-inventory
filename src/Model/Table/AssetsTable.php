@@ -66,6 +66,13 @@ class AssetsTable extends Table
             'joinTable' => 'assets_tags',
             'sort' => ['Tags.name' => 'ASC'],
         ]);
+        $this->belongsToMany('Toners', [
+            'joinTable' => 'assets_toners',
+            'sort' => ['Toners.name' => 'ASC'],
+        ]);
+        $this->hasMany('TonerMovements', [
+            'sort' => ['TonerMovements.movement_date' => 'DESC', 'TonerMovements.id' => 'DESC'],
+        ]);
         $this->hasMany('AssetServices', [
             'dependent' => true,
             'sort' => ['AssetServices.sent_date' => 'DESC', 'AssetServices.id' => 'DESC'],
@@ -186,6 +193,25 @@ class AssetsTable extends Table
                 ->innerJoin(['t' => 'tags'], ['t.id = at.tag_id'])
                 ->where(['t.name LIKE' => $like]),
         ];
+    }
+
+    /**
+     * Štampači: sredstva iz kategorije štampača ili ona kojima je dodeljen bar jedan toner.
+     */
+    public function findPrinters(SelectQuery $query): SelectQuery
+    {
+        $linked = $this->getConnection()->selectQuery('asset_id', 'assets_toners');
+
+        return $query
+            ->contain(['Categories', 'Locations', 'Employees' => ['Sectors']])
+            ->leftJoinWith('Categories')
+            ->where(['OR' => [
+                ['Categories.name LIKE' => '%tamp%'],
+                ['Categories.name LIKE' => '%rint%'],
+                ['Assets.id IN' => $linked],
+            ]])
+            ->where(['Assets.status !=' => 'otpisano'])
+            ->orderBy(['Assets.inventory_number' => 'ASC']);
     }
 
     // ---------------------------------------------------------------

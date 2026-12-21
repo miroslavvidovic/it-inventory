@@ -90,6 +90,7 @@ $this->assign('title', $asset->inventory_number);
         </section>
         <?php endif; ?>
 
+        <?php if ($isPrinter): ?><?= $this->element('printer_toners', ['asset' => $asset]) ?><?php endif; ?>
         <?= $this->element('asset_services', ['asset' => $asset]) ?>
         <?= $this->element('asset_files', ['asset' => $asset]) ?>
 

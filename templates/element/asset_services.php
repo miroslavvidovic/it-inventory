@@ -50,7 +50,7 @@ $open = array_filter($services, fn($s) => $s->is_open);
     <?php endif; ?>
 
     <?php if ($canEdit): ?>
-    <details class="inline-form" <?= $services ? '' : 'open' ?>>
+    <details class="inline-form">
         <summary><?= $this->Ui->icon('plus') ?>Upiši kvar ili servis</summary>
         <?= $this->Form->create(null, ['url' => ['controller' => 'AssetServices', 'action' => 'add', $asset->id]]) ?>
         <div class="form-grid">

@@ -20,6 +20,8 @@ Jednostavna evidencija IT sredstava: sredstva, zaposleni, reversi (PDF), istorij
 | Prilozi | Račun, garancija, fotografije... (PDF, slike, Word, Excel, ZIP, do 15 MB), čuvaju se van webroot-a. |
 | Nalepnice | Štampa nalepnica sa QR kodom (A4 arci ili traka 62 mm); QR otvara karticu sredstva. |
 | Tagovi | Slobodne obojene oznake, više po sredstvu; filter, pretraga, grupno dodavanje/uklanjanje. |
+| Toneri | Šifarnik tonera sa stanjem i minimumom, veza sa štampačima, prijem, izdavanje, korekcija, storno. |
+| Potrošnja tonera | Izveštaj po štampaču, toneru, sektoru, lokaciji ili mesecu, sa troškom; CSV. |
 | Grupni reversi | Reversi za opremu zaduženu bez reversa (npr. posle uvoza), zbirni PDF za štampu. |
 | Korisnici | Lokalni nalozi; samo editor upravlja korisnicima. Svako može da promeni svoju lozinku. |
 

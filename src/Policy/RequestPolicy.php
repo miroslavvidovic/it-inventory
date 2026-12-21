@@ -17,7 +17,7 @@ class RequestPolicy implements RequestPolicyInterface
     /**
      * Akcije dozvoljene ulozi viewer.
      */
-    public const READ_ACTIONS = ['index', 'view', 'export', 'pdf', 'login', 'logout', 'password'];
+    public const READ_ACTIONS = ['index', 'view', 'export', 'pdf', 'login', 'logout', 'password', 'consumption'];
 
     public function canAccess(?IdentityInterface $identity, ServerRequest $request): bool
     {

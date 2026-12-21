@@ -132,6 +132,22 @@ $greeting = $hour < 10 ? 'Dobro jutro' : ($hour < 18 ? 'Dobar dan' : 'Dobro več
         <?php endif; ?>
     </section>
 
+    <?php if (!$lowToners->isEmpty()): ?>
+    <section class="panel span-2">
+        <header class="panel-head"><h2><?= $this->Ui->icon('printer') ?>Toneri pri kraju</h2><?= $this->Html->link('Svi toneri', ['controller' => 'Toners', 'action' => 'index', '?' => ['low' => 1]]) ?></header>
+        <ul class="item-list">
+            <?php foreach ($lowToners as $t): ?>
+            <li>
+                <span class="ink ink-<?= h($t->color) ?>"></span>
+                <?= $this->Html->link($t->name, ['controller' => 'Toners', 'action' => 'view', $t->id], ['class' => 'item-name']) ?>
+                <span class="item-meta">na stanju <span class="stock stock-low"><?= (int)$t->stock ?></span>, minimum <?= (int)$t->min_stock ?>
+                    <?php if ($canEdit): ?><?= $this->Html->link('Prijem', ['controller' => 'Toners', 'action' => 'receive', $t->id]) ?><?php endif; ?></span>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+    <?php endif; ?>
+
     <section class="panel span-2">
         <header class="panel-head">
             <h2>Poslednje promene</h2>

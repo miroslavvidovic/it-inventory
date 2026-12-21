@@ -41,8 +41,30 @@ class AssetsController extends AppController
     public function view(?string $id = null)
     {
         $asset = $this->Assets->get($id, contain: [
-            'Categories', 'Locations', 'Employees' => ['Sectors'], 'AssetLogs', 'AssetServices', 'AssetFiles', 'Tags',
+            'Categories', 'Locations', 'Employees' => ['Sectors'], 'AssetLogs', 'AssetServices', 'AssetFiles', 'Tags', 'Toners',
         ]);
+        $categoryName = mb_strtolower((string)$asset->category?->name);
+        $isPrinter = $asset->toners || str_contains($categoryName, 'tamp') || str_contains($categoryName, 'print');
+        $tonerMoves = [];
+        $tonerYear = ['qty' => 0, 'cost' => 0.0];
+        if ($isPrinter) {
+            $moves = $this->fetchTable('TonerMovements');
+            $tonerMoves = $moves->find()->contain(['Toners'])
+                ->where(['TonerMovements.asset_id' => $asset->id, 'TonerMovements.type' => 'izdavanje'])
+                ->orderBy(['movement_date' => 'DESC', 'TonerMovements.id' => 'DESC'])
+                ->limit(10)
+                ->all();
+            $q = $moves->find();
+            $row = $q->select([
+                    'qty' => $q->func()->sum('-quantity'),
+                    'cost' => $q->expr('SUM(-quantity * COALESCE(unit_price, 0))'),
+                ])
+                ->where(['asset_id' => $asset->id, 'type' => 'izdavanje', 'movement_date >=' => Date::now()->startOfYear()])
+                ->disableHydration()
+                ->first();
+            $tonerYear = ['qty' => (int)($row['qty'] ?? 0), 'cost' => (float)($row['cost'] ?? 0)];
+        }
+        $this->set(compact('isPrinter', 'tonerMoves', 'tonerYear'));
         $reverses = $this->fetchTable('Reverses')->find()
             ->innerJoinWith('ReverseItems', fn($q) => $q->where(['ReverseItems.asset_id' => $asset->id]))
             ->orderBy(['Reverses.issue_date' => 'DESC', 'Reverses.id' => 'DESC'])

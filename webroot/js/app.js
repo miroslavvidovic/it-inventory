@@ -395,4 +395,17 @@
         });
         render();
     });
+
+    /* ---------- Lista za štikliranje sa filterom ---------- */
+    document.querySelectorAll('[data-checklist]').forEach(function (box) {
+        var f = box.querySelector('.checklist-filter');
+        f.addEventListener('input', function () {
+            var words = f.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+            box.querySelectorAll('.checklist-item').forEach(function (it) {
+                var t = it.getAttribute('data-text') || '';
+                it.hidden = !words.every(function (w) { return t.indexOf(w) !== -1; });
+            });
+        });
+        f.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+    });
 })();

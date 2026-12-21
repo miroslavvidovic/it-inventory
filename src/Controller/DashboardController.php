@@ -72,8 +72,10 @@ class DashboardController extends AppController
         $employeeCount = $this->fetchTable('Employees')->find()->where(['active' => true])->count();
         $assignedCount = $assets->find()->where(['employee_id IS NOT' => null])->count();
 
+        $lowToners = $this->fetchTable('Toners')->find('low')->orderBy(['Toners.stock' => 'ASC', 'Toners.name' => 'ASC'])->limit(6)->all();
+
         $this->set(compact(
-            'counts', 'byCategory', 'warranty', 'attention', 'logs',
+            'lowToners', 'counts', 'byCategory', 'warranty', 'attention', 'logs',
             'reverseCount', 'employeeCount', 'assignedCount'
         ));
         $this->set('statuses', \App\Model\Table\AssetsTable::STATUSES);

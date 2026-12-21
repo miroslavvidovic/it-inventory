@@ -13,6 +13,7 @@ $groups = [
         'Assets' => ['Sredstva', ['controller' => 'Assets', 'action' => 'index'], 'laptop'],
         'Reverses' => ['Reversi', ['controller' => 'Reverses', 'action' => 'index'], 'file'],
         'Employees' => ['Zaposleni', ['controller' => 'Employees', 'action' => 'index'], 'users'],
+        'Toners' => ['Toneri', ['controller' => 'Toners', 'action' => 'index'], 'printer'],
     ],
     'Šifarnici' => [
         'Categories' => ['Kategorije', ['controller' => 'Categories', 'action' => 'index'], 'grid'],

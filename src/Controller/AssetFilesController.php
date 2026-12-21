@@ -51,7 +51,7 @@ class AssetFilesController extends AppController
             $file->moveTo(UPLOADS . $stored);
 
             $entity = $this->AssetFiles->newEmptyEntity();
-            $entity->set([
+            $entity->patch([
                 'asset_id' => $asset->id,
                 'original_name' => mb_substr($name, 0, 255),
                 'stored_name' => $stored,
