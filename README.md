@@ -133,3 +133,18 @@ cp config/app_local.docker.php config/app_local.php
 # postavite varijable iz .env.example (DB_HOST, DB_USER, DB_PASS, DB_NAME, SECURITY_SALT, DEBUG=true)
 bin/cake server -p 8765
 ```
+
+## Uvoz podataka (config/schema/import)
+
+Fajlovi su bezbedni za ponovno pokretanje (preskaču zapise koji već postoje). Pokreću se posle migracija, ovim redom:
+
+1. `zaposleni-iz-ad.sql` – zaposleni iz Active Directory
+2. `racunari-iz-pdq.sql` – računari iz PDQ Inventory, sa zaduženjima
+3. `stampaci-iz-pdq.sql` – štampači iz PDQ Inventory. Svaki fizički štampač se uvozi jednom: mrežni po IP adresi, mrežni bez IP-a po MAC adresi, a lokalni (USB) po računaru i modelu, zadužen na korisnika tog računara. Virtuelni štampači (PDF, faks, OneNote, XPS…) se ne uvoze.
+
+```bash
+cd /opt/it-inventory
+export MYSQL_PWD="$(sudo grep '^DB_PASS=' .env | cut -d= -f2-)"
+mysql -h 192.168.26.41 -u it_inventory --default-character-set=utf8mb4 it_inventory < config/schema/import/stampaci-iz-pdq.sql
+unset MYSQL_PWD
+```
